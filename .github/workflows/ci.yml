@@ -25,6 +25,7 @@ jobs:
       - run: cd mobile && flutter pub get
       - run: cd mobile && flutter analyze
       - run: cd mobile && flutter test
+      - run: cd mobile && flutter create . --platforms=android --org com.automa --project-name automa_care --no-pub
       - run: cd mobile && flutter build apk --debug
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
