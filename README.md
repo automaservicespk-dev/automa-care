@@ -4,10 +4,10 @@ Private local development foundation for a Flutter mobile app and FastAPI servic
 
 ## Components
 
-- `mobile/` � Flutter Android app shell.
-- `backend/` � FastAPI service, safe-by-default model routing and clinical safety gate.
-- `docs/` � setup, architecture and laptop readiness notes.
-- `.github/workflows/ci.yml` � Python and Flutter CI checks.
+- `mobile/` — Flutter Android app shell.
+- `backend/` — FastAPI service, safe-by-default model routing and clinical safety gate.
+- `docs/` — setup, architecture and laptop readiness notes.
+- `.github/workflows/ci.yml` — Python and Flutter CI checks.
 
 ## Start here
 

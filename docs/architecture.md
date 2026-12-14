@@ -1,0 +1,19 @@
+# Architecture and safety
+
+Flutter is the Android client; FastAPI is the service boundary. SQLite is the light local development store; production storage needs a separately reviewed encrypted design, backups, access controls, retention rules and migrations. Do not reuse Automa HQ databases or credentials.
+
+The `MA` healthcare agent and Automa Health Engine are future modules. Retrieval augmented generation (RAG), OCR, separate conversation threads, authorized health profiles, Care Circle, notifications, device integrations, directory, appointments, transport and subscription checkout are documented product seams, not active features. Uploaded reports and patient data are out of scope until privacy, retention, consent, access and clinical validation are reviewed.
+
+## Model routing
+
+Use a provider interface with local Ollama as the preferred inference route. Hugging Face is for approved local open-weight runtimes or explicitly enabled endpoints. Groq and Kimi are optional remote adapters; do not enable billing. External routes are disabled by default, and healthcare data must never be sent to them. For synthetic-only experiments, quota telemetry should switch away from a provider at 80% usage, provided an alternative is suitable and free under its terms. Missing quota data means do not assume quota is available.
+
+The host reports 7.4 GiB visible RAM with 0.4 GiB free at inspection, and GPU details could not be verified. Do not download a model yet. After closing heavy apps, test a single 1B–3B quantized model only if memory headroom is adequate; 7B-class models are not a fit for this observed free-memory state. Avoid loading two models at once.
+
+## Clinical gate
+
+All clinical recommendations remain disabled. The app shell and API state that they are not medical advice. Any future high-risk symptom flow must direct the user to appropriate human/emergency care instead of generating an autonomous diagnosis or medication instruction. Device monitoring, prescribing and real patient data remain disabled.
+
+## Interface decision
+
+Spline is not included: the first release needs accessible, fast, low-battery forms and timelines. A small vector illustration can be evaluated later if user testing demonstrates a clear benefit; do not add a 3D runtime or paid subscription now.
