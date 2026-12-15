@@ -1,14 +1,17 @@
 import os
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from .demo import DemoStore, demo_router
+from .profile_api import profile_router
+from .profile_vault import ProfileVault
 from .model_router import QUOTA_SWITCH_THRESHOLD
 from .safety import clinical_state
 
 
-def create_app(*, enable_demo: bool = False, store: DemoStore | None = None) -> FastAPI:
+def create_app(*, enable_demo: bool = False, store: DemoStore | None = None, vault: ProfileVault | None = None) -> FastAPI:
     api = FastAPI(title="Automa Care API", version="0.1.0", docs_url="/docs")
 
     @api.exception_handler(RequestValidationError)
@@ -33,10 +36,29 @@ def create_app(*, enable_demo: bool = False, store: DemoStore | None = None) -> 
     def routing_policy():
         return {"external_providers_enabled": False, "quota_switch_threshold": QUOTA_SWITCH_THRESHOLD, "health_data_external_routing": False}
 
+    @api.middleware("http")
+    async def prevent_local_caching(request: Request, call_next):
+        response = await call_next(request)
+        if request.url.path.startswith("/local/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
+    if vault is not None:
+        api.include_router(profile_router(vault))
     if enable_demo:
         api.include_router(demo_router(store if store is not None else DemoStore()))
     return api
 
 
 # Opt in only for a loopback-bound development server with synthetic fixtures.
-app = create_app(enable_demo=os.environ.get("AUTOMA_CARE_SYNTHETIC_DEMO") == "1")
+def configured_vault() -> ProfileVault | None:
+    if os.environ.get("AUTOMA_CARE_LOCAL_PROFILES") != "1":
+        return None
+    path = os.environ.get("AUTOMA_CARE_DB_PATH")
+    if not path:
+        raise ValueError("AUTOMA_CARE_DB_PATH is required for local profiles")
+    return ProfileVault(Path(path))
+
+
+app = create_app(enable_demo=os.environ.get("AUTOMA_CARE_SYNTHETIC_DEMO") == "1",
+                 vault=configured_vault())

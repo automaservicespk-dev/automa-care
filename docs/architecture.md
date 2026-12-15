@@ -1,6 +1,6 @@
 # Architecture and safety
 
-Flutter is the Android client; FastAPI is the service boundary. The current synthetic demo uses bounded process memory. SQLite is a possible local development store; persistence and production storage need a separately reviewed design, access controls, retention rules and migrations. Do not reuse Automa HQ databases or credentials.
+Flutter is the Android client; FastAPI is the service boundary. The ephemeral demo uses bounded process memory. An opt-in [local profile store](local-profiles.md) uses SQLite with encrypted synthetic payloads and process-local sessions. Production storage needs a separately reviewed design, access controls, retention rules and migrations. Do not reuse Automa HQ databases or credentials.
 
 The `MA` healthcare agent and Automa Health Engine are future modules. Retrieval augmented generation (RAG), OCR, separate conversation threads, authorized health profiles, Care Circle, notifications, device integrations, directory, appointments, transport and subscription checkout are documented product seams, not active features. Uploaded reports and patient data are out of scope until privacy, retention, consent, access and clinical validation are reviewed.
 
