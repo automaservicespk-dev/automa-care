@@ -5,6 +5,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from .demo import DemoStore, demo_router
+from .assistant_api import assistant_router
 from .profile_api import profile_router
 from .profile_vault import ProfileVault
 from .model_router import QUOTA_SWITCH_THRESHOLD
@@ -45,6 +46,7 @@ def create_app(*, enable_demo: bool = False, store: DemoStore | None = None, vau
 
     if vault is not None:
         api.include_router(profile_router(vault))
+        api.include_router(assistant_router(vault))
     if enable_demo:
         api.include_router(demo_router(store if store is not None else DemoStore()))
     return api

@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'assistant_client.dart';
+
 class CareProfile {
   const CareProfile(this.id, this.label, this.ageBand);
   final String id;
@@ -30,7 +32,7 @@ abstract interface class ProfileClient {
 }
 
 /// Debug transport to the local server through adb reverse. No token is persisted.
-class LoopbackProfileClient implements ProfileClient {
+class LoopbackProfileClient implements ProfileClient, AssistantClient {
   String? _token;
 
   Future<Map<String, dynamic>> _request(
@@ -129,6 +131,102 @@ class LoopbackProfileClient implements ProfileClient {
     } finally {
       forget();
     }
+  }
+
+  String _maPath(String profile) =>
+      '/local/profiles/${Uri.encodeComponent(profile)}/ma';
+
+  @override
+  Future<List<MaThread>> threads(String profile) async {
+    final result = await _request('GET', '${_maPath(profile)}/threads');
+    return (result['threads'] as List<dynamic>)
+        .map((v) => MaThread.fromJson(v as Map<String, dynamic>))
+        .toList();
+  }
+
+  @override
+  Future<void> createThread(String profile, String title, String topic) async {
+    await _request(
+      'POST',
+      '${_maPath(profile)}/threads',
+      body: {
+        'title': title,
+        'topic': topic,
+        'synthetic_only': true,
+        'consent': true,
+        'consent_version': 'synthetic-thread-v1',
+      },
+    );
+  }
+
+  @override
+  Future<List<MaMessage>> messages(String profile, String thread) async {
+    final result = await _request(
+      'GET',
+      '${_maPath(profile)}/threads/${Uri.encodeComponent(thread)}/messages',
+    );
+    return (result['messages'] as List<dynamic>)
+        .map((v) => MaMessage.fromJson(v as Map<String, dynamic>))
+        .toList();
+  }
+
+  @override
+  Future<void> send(String profile, String thread, String text) async {
+    await _request(
+      'POST',
+      '${_maPath(profile)}/threads/${Uri.encodeComponent(thread)}/messages',
+      body: {'text': text, 'synthetic_only': true},
+    );
+  }
+
+  @override
+  Future<void> deleteThread(String profile, String thread) async {
+    await _request(
+      'DELETE',
+      '${_maPath(profile)}/threads/${Uri.encodeComponent(thread)}',
+    );
+  }
+
+  @override
+  Future<List<MaMemory>> memories(String profile) async {
+    final result = await _request('GET', '${_maPath(profile)}/memories');
+    return (result['memories'] as List<dynamic>)
+        .map((v) => MaMemory.fromJson(v as Map<String, dynamic>))
+        .toList();
+  }
+
+  @override
+  Future<List<MaMemory>> context(String profile, String thread) async {
+    final result = await _request(
+      'GET',
+      '${_maPath(profile)}/threads/${Uri.encodeComponent(thread)}/context',
+    );
+    return (result['memories'] as List<dynamic>)
+        .map((v) => MaMemory.fromJson(v as Map<String, dynamic>))
+        .toList();
+  }
+
+  @override
+  Future<void> addMemory(String profile, String topic, String text) async {
+    await _request(
+      'POST',
+      '${_maPath(profile)}/memories',
+      body: {
+        'topic': topic,
+        'text': text,
+        'synthetic_only': true,
+        'consent': true,
+        'consent_version': 'synthetic-memory-v1',
+      },
+    );
+  }
+
+  @override
+  Future<void> deleteMemory(String profile, String id) async {
+    await _request(
+      'DELETE',
+      '${_maPath(profile)}/memories/${Uri.encodeComponent(id)}',
+    );
   }
 
   @override

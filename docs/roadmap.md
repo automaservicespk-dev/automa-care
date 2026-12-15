@@ -15,14 +15,14 @@ Care is separate from HQ. This is a development prototype, not a clinical servic
 | Care Circle and notifications | Missing | No sharing, authorization or delivery |
 | Directory, appointments, transport | Missing | Timeline labels are examples, not bookings |
 | Subscriptions | Placeholder | Display prices only; no checkout |
-| MA and Health Engine | Missing | Separate conversations and memory remain pending. Clinical actions remain disabled. |
+| MA and Health Engine | Local prototype | Encrypted separate conversations, topic-scoped explicit memory and fixed safety responses tested. Health Engine and clinical reasoning remain disabled. |
 | Production data and security | Missing | Requires independent access, retention, encryption, backup and clinical review |
 
 ## Dependency order
 
 1. Validate the synthetic workspace on a physical Android device and expand automated integration coverage.
 2. Review the [local profile design](local-profiles.md) and define production identity, retention and threat models before sharing or real data.
-3. Add separate synthetic conversation threads and consented memory using the profile access boundaries. Test isolation and deletion.
+3. Review the [local MA prototype](local-ma.md), its isolation and deletion tests. Define a separate safety review before any model integration.
 4. Evaluate synthetic document processing and retrieval in isolation; add explicit consent and security checks first.
 5. Add nonclinical directory and scheduling seams, then reviewed sharing and notification features.
 6. Keep clinical, monitoring and payment functionality disabled until separate authorization and validation.

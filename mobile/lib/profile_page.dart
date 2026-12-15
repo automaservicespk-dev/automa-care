@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'assistant_client.dart';
+import 'assistant_page.dart';
 import 'profile_client.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -54,6 +56,11 @@ class _ProfilePageState extends State<ProfilePage> {
           setState(() {
             _signedIn = false;
             _profiles = [];
+            _editing = null;
+            _consent = false;
+            _label.text = 'synthetic_profile';
+            _age = 'unspecified';
+            _password.clear();
           });
         }
       }
@@ -154,6 +161,22 @@ class _ProfilePageState extends State<ProfilePage> {
     });
   }
 
+  Future<void> _openAssistant(String profile) async {
+    final client = widget.client;
+    if (client is! AssistantClient) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            AssistantPage(client: client as AssistantClient, profile: profile),
+      ),
+    );
+    if (!mounted) return;
+    await _run(() async {
+      final profiles = await widget.client.list();
+      if (mounted) setState(() => _profiles = profiles);
+    });
+  }
+
   Future<void> _signOut() => _run(() async {
     try {
       await widget.client.logout();
@@ -233,6 +256,13 @@ class _ProfilePageState extends State<ProfilePage> {
                     title: Text(profile.label),
                     subtitle: Text(profile.ageBand),
                   ),
+                  if (widget.client is AssistantClient)
+                    TextButton(
+                      onPressed: _busy
+                          ? null
+                          : () => _openAssistant(profile.id),
+                      child: const Text('Open MA conversations'),
+                    ),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [

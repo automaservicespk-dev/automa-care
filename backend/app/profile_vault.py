@@ -93,31 +93,35 @@ class ProfileVault:
             con.execute("BEGIN IMMEDIATE")
             version = con.execute("PRAGMA user_version").fetchone()[0]
             application = con.execute("PRAGMA application_id").fetchone()[0]
-            if version == 1:
-                if application != 0x41434152:
-                    raise ValueError("Unrecognized Care database")
-                return
-            if version != 0 or con.execute(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
-            ).fetchone():
+            if version not in (0, 1, 2) or (version and application != 0x41434152):
                 raise ValueError("Unsupported or unrecognized Care database")
-            statements = [
-                """CREATE TABLE accounts (
-                    id TEXT PRIMARY KEY, handle TEXT NOT NULL UNIQUE,
-                    salt BLOB NOT NULL, verifier BLOB NOT NULL, created_at TEXT NOT NULL)""",
-                """CREATE TABLE profiles (
-                    id TEXT PRIMARY KEY, owner TEXT NOT NULL REFERENCES accounts(id),
-                    nonce BLOB NOT NULL, ciphertext BLOB NOT NULL, created_at TEXT NOT NULL)""",
-                "CREATE INDEX profiles_owner ON profiles(owner)",
-                """CREATE TABLE consent_events (
-                    id TEXT PRIMARY KEY, owner TEXT NOT NULL REFERENCES accounts(id),
-                    profile_id TEXT NOT NULL, action TEXT NOT NULL CHECK(action IN ('grant','revoke')),
-                    version TEXT NOT NULL, recorded_at TEXT NOT NULL)""",
-                "PRAGMA application_id=0x41434152",
-                "PRAGMA user_version=1",
-            ]
-            for statement in statements:
-                con.execute(statement)
+            if version == 0:
+                if application != 0 or con.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+                ).fetchone():
+                    raise ValueError("Unsupported or unrecognized Care database")
+                statements = [
+                    """CREATE TABLE accounts (
+                        id TEXT PRIMARY KEY, handle TEXT NOT NULL UNIQUE,
+                        salt BLOB NOT NULL, verifier BLOB NOT NULL, created_at TEXT NOT NULL)""",
+                    """CREATE TABLE profiles (
+                        id TEXT PRIMARY KEY, owner TEXT NOT NULL REFERENCES accounts(id),
+                        nonce BLOB NOT NULL, ciphertext BLOB NOT NULL, created_at TEXT NOT NULL)""",
+                    "CREATE INDEX profiles_owner ON profiles(owner)",
+                    """CREATE TABLE consent_events (
+                        id TEXT PRIMARY KEY, owner TEXT NOT NULL REFERENCES accounts(id),
+                        profile_id TEXT NOT NULL, action TEXT NOT NULL CHECK(action IN ('grant','revoke')),
+                        version TEXT NOT NULL, recorded_at TEXT NOT NULL)""",
+                    "PRAGMA application_id=0x41434152",
+                    "PRAGMA user_version=1",
+                ]
+                for statement in statements:
+                    con.execute(statement)
+                version = 1
+            if version == 1:
+                from .ma_schema import MA_SCHEMA
+                for statement in MA_SCHEMA:
+                    con.execute(statement)
 
     def _derive_limited(self, password: str, salt: bytes) -> bytes:
         with self._lock:
