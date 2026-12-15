@@ -12,12 +12,30 @@ class MaThread {
   );
 }
 
+class MaReference {
+  const MaReference(this.title, this.summary, this.url);
+  final String title;
+  final String summary;
+  final String url;
+  factory MaReference.fromJson(Map<String, dynamic> json) => MaReference(
+    json['title'] as String,
+    json['summary'] as String,
+    json['url'] as String,
+  );
+}
+
 class MaMessage {
-  const MaMessage(this.role, this.text);
+  const MaMessage(this.role, this.text, {this.references = const []});
   final String role;
   final String text;
-  factory MaMessage.fromJson(Map<String, dynamic> json) =>
-      MaMessage(json['role'] as String, json['text'] as String);
+  final List<MaReference> references;
+  factory MaMessage.fromJson(Map<String, dynamic> json) => MaMessage(
+    json['role'] as String,
+    json['text'] as String,
+    references: (json['references'] as List<dynamic>? ?? [])
+        .map((v) => MaReference.fromJson(v as Map<String, dynamic>))
+        .toList(),
+  );
 }
 
 class MaMemory {

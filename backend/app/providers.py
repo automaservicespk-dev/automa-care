@@ -10,15 +10,18 @@ class ResponseProvider(Protocol):
     def respond(self, text: str) -> str: ...
 
 
+def possible_emergency(text: str) -> bool:
+    return any(word in text.lower() for word in
+               ("chest pain", "can't breathe", "cannot breathe", "suicid", "overdose",
+                "unconscious", "severe bleeding", "stroke"))
+
+
 @dataclass(frozen=True)
 class LocalTemplateProvider:
     name: str = "local-template"
 
     def respond(self, text: str) -> str:
-        urgent = any(word in text.lower() for word in
-                     ("chest pain", "can't breathe", "cannot breathe", "suicid", "overdose",
-                      "unconscious", "severe bleeding", "stroke"))
-        if urgent:
+        if possible_emergency(text):
             return ("If this may be an emergency, contact local emergency services now. "
                     "I cannot assess or diagnose emergencies.")
         return ("I can help organize synthetic notes and questions for a qualified clinician. "

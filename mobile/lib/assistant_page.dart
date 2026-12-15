@@ -234,7 +234,30 @@ class _AssistantPageState extends State<AssistantPage> {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             for (final message in _messages)
-              ListTile(title: Text(message.role), subtitle: Text(message.text)),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        message.role,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      Text(message.text),
+                      for (final reference in message.references) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          reference.title,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        Text(reference.summary),
+                        SelectableText(reference.url),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
             if (_context.isNotEmpty) ...[
               const Text('Consented context for this topic'),
               for (final memory in _context) Text(memory.text),

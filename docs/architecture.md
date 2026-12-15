@@ -2,7 +2,7 @@
 
 Flutter is the Android client; FastAPI is the service boundary. The ephemeral demo uses bounded process memory. An opt-in [local profile store](local-profiles.md) uses SQLite with encrypted synthetic payloads and process-local sessions. Production storage needs a separately reviewed design, access controls, retention rules and migrations. Do not reuse Automa HQ databases or credentials.
 
-The [local MA prototype](local-ma.md) supports separate synthetic conversations and explicitly consented memory with fixed responses. It has no clinical reasoning or model integration. The Automa Health Engine, retrieval augmented generation (RAG), OCR, Care Circle, notifications, device integrations, directory, appointments, transport and subscription checkout remain future modules. Uploaded reports and patient data are out of scope until privacy, retention, consent, access and clinical validation are reviewed.
+The [local MA prototype](local-ma.md) supports separate synthetic conversations and explicitly consented memory with fixed responses. It has no clinical reasoning or model integration. The [local knowledge index](local-knowledge.md) supplies source-linked educational references. The Automa Health Engine, generative retrieval augmented generation (RAG), OCR, Care Circle, notifications, device integrations, directory, appointments, transport and subscription checkout remain future modules. Uploaded reports and patient data are out of scope until privacy, retention, consent, access and clinical validation are reviewed.
 
 ## Model routing
 

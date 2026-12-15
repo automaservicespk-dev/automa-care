@@ -11,7 +11,8 @@ Care is separate from HQ. This is a development prototype, not a clinical servic
 | Synthetic workspace | Prototype | Opt-in local API, isolated expiring sessions and fixed event types; memory only |
 | Mobile timeline | Prototype | Debug-only loopback client and widget tests; requires local server and device testing |
 | Profiles and consent | Local prototype | Encrypted synthetic profiles, account sessions, consent and isolation tested locally. Debug mobile workflow and Dart HTTP lifecycle tested. Production identity and device verification remain missing. |
-| OCR and retrieval | Missing | No uploads, document processing or RAG |
+| Knowledge retrieval | Local prototype | [Curated source-linked search](local-knowledge.md) tested. No generative clinical model. |
+| OCR | Missing | No uploads or document processing |
 | Care Circle and notifications | Missing | No sharing, authorization or delivery |
 | Directory, appointments, transport | Missing | Timeline labels are examples, not bookings |
 | Subscriptions | Placeholder | Display prices only; no checkout |
@@ -23,6 +24,6 @@ Care is separate from HQ. This is a development prototype, not a clinical servic
 1. Validate the synthetic workspace on a physical Android device and expand automated integration coverage.
 2. Review the [local profile design](local-profiles.md) and define production identity, retention and threat models before sharing or real data.
 3. Review the [local MA prototype](local-ma.md), its isolation and deletion tests. Define a separate safety review before any model integration.
-4. Evaluate synthetic document processing and retrieval in isolation; add explicit consent and security checks first.
+4. Review the local knowledge catalog and evaluate synthetic document processing in isolation. Add explicit consent and security checks first.
 5. Add nonclinical directory and scheduling seams, then reviewed sharing and notification features.
 6. Keep clinical, monitoring and payment functionality disabled until separate authorization and validation.

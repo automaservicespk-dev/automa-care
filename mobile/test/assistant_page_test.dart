@@ -21,7 +21,17 @@ class FakeAssistant implements AssistantClient {
   Future<void> send(String profile, String thread, String text) async {
     messageList.add(MaMessage('user', text));
     messageList.add(
-      const MaMessage('assistant', 'Clinical actions are disabled.'),
+      const MaMessage(
+        'assistant',
+        'Clinical actions are disabled.',
+        references: [
+          MaReference(
+            'Visit reference',
+            'Synthetic reference summary',
+            'https://www.nhs.uk/',
+          ),
+        ],
+      ),
     );
   }
 
@@ -102,10 +112,17 @@ void main() {
     await tester.enterText(message, 'Synthetic: prepare questions');
     await tester.pumpAndSettle();
     await reveal('Send');
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Send')).onPressed, isNotNull);
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Send'))
+          .onPressed,
+      isNotNull,
+    );
     await tester.tap(find.text('Send'));
     await tester.pumpAndSettle();
     expect(client.messageList, hasLength(2));
+    await reveal('Visit reference');
+    expect(find.text('Synthetic reference summary'), findsOneWidget);
     await reveal('Save memory');
     expect(
       tester
@@ -136,5 +153,3 @@ void main() {
     expect(client.memoryList, hasLength(1));
   });
 }
-
-

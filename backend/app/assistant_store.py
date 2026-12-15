@@ -7,7 +7,8 @@ from uuid import uuid4
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-from .providers import ProviderSettings
+from .knowledge import KnowledgeIndex
+from .providers import ProviderSettings, possible_emergency
 from .profile_vault import Conflict, Missing, ProfileVault, subkey, timestamp
 
 
@@ -23,6 +24,7 @@ class AssistantStore:
     def __init__(self, vault: ProfileVault):
         self.vault = vault
         self.settings = ProviderSettings.from_environment()
+        self.knowledge = KnowledgeIndex()
 
     def _scope(self, con, token, profile):
         session = self.vault._session(token)
@@ -99,7 +101,7 @@ class AssistantStore:
         with closing(self.vault._connect()) as con, con:
             con.execute("BEGIN IMMEDIATE")
             session = self._scope(con, token, profile)
-            self._thread(con, profile, thread)
+            thread_row = self._thread(con, profile, thread)
             count = con.execute("SELECT count(*) FROM ma_messages WHERE thread_id=?", (thread,)).fetchone()[0]
             if count >= 100:
                 raise Conflict("Message limit reached")
@@ -111,13 +113,18 @@ class AssistantStore:
             con.execute("""INSERT INTO ma_daily_usage VALUES (?, ?, 1)
                            ON CONFLICT(profile_id, day) DO UPDATE SET calls=calls+1""", (profile, day))
             response = self.settings.provider.respond(text)
+            topic = self._open(session, profile, "thread", thread_row)["topic"]
+            references = [] if possible_emergency(text) else self.knowledge.search(text, topic)
             for offset, (role, content) in enumerate((("user", text), ("assistant", response))):
                 item = str(uuid4())
                 kind = self._message_kind(thread, count + offset, role)
-                nonce, ciphertext = self._seal(session, profile, kind, item, {"text": content})
+                payload = {"text": content}
+                if role == "assistant" and references:
+                    payload["references"] = references
+                nonce, ciphertext = self._seal(session, profile, kind, item, payload)
                 con.execute("INSERT INTO ma_messages VALUES (?, ?, ?, ?, ?, ?)",
                             (item, thread, count + offset, role, nonce, ciphertext))
-                result.append({"id": item, "role": role, "text": content})
+                result.append({"id": item, "role": role, **payload})
         return result
 
     def usage(self, token, profile):
