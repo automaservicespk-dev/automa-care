@@ -40,3 +40,9 @@ There is no password recovery, account deletion, multi-factor authentication, pr
 - [Cryptography AES-GCM documentation](https://cryptography.io/en/stable/hazmat/primitives/aead/)
 
 The pinned cryptography package is free and licensed under Apache-2.0 or BSD-3-Clause. It provides maintained authenticated encryption with Windows wheels. No hosted service or paid key management is used.
+
+## Mobile preview
+
+The debug-only profile screen connects to the loopback API. Start the server as described above. For a connected Android device, run `adb reverse tcp:8000 tcp:8000` and start Flutter with `flutter run --dart-define=CARE_PROFILES=true`. Remove the reverse rule with `adb reverse --remove tcp:8000` when finished. Use synthetic passphrases and labels only.
+
+The app keeps the bearer token in memory and signs out when the profile screen closes. Android cleartext access is limited to the debug network configuration. The release build does not enable this screen. Widget tests cover consent, revocation and expiry. A Dart HTTP integration probe exercises the local API. Physical-device behavior still requires device testing.

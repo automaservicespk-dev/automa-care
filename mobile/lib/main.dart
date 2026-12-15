@@ -2,12 +2,15 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'demo_client.dart';
+import 'profile_client.dart';
+import 'profile_page.dart';
 
 void main() => runApp(const AutomaCareApp());
 
 class AutomaCareApp extends StatelessWidget {
-  const AutomaCareApp({super.key, this.demoClient});
+  const AutomaCareApp({super.key, this.demoClient, this.profileClient});
   final DemoClient? demoClient;
+  final ProfileClient? profileClient;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -17,6 +20,11 @@ class AutomaCareApp extends StatelessWidget {
       useMaterial3: true,
     ),
     home: CareHomePage(
+      profileClient:
+          profileClient ??
+          (kDebugMode && const bool.fromEnvironment('CARE_PROFILES')
+              ? LoopbackProfileClient()
+              : null),
       client:
           demoClient ??
           (kDebugMode && const bool.fromEnvironment('CARE_DEMO')
@@ -27,8 +35,9 @@ class AutomaCareApp extends StatelessWidget {
 }
 
 class CareHomePage extends StatefulWidget {
-  const CareHomePage({super.key, this.client});
+  const CareHomePage({super.key, this.client, this.profileClient});
   final DemoClient? client;
+  final ProfileClient? profileClient;
 
   @override
   State<CareHomePage> createState() => _CareHomePageState();
@@ -106,6 +115,15 @@ class _CareHomePageState extends State<CareHomePage> {
               ),
             ),
           ),
+          if (widget.profileClient != null)
+            FilledButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ProfilePage(client: widget.profileClient!),
+                ),
+              ),
+              child: const Text('Local synthetic profiles'),
+            ),
           if (widget.client == null)
             const Text('Local synthetic workspace is disabled.'),
           if (widget.client != null && workspace == null) ...[

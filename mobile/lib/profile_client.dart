@@ -1,0 +1,136 @@
+import 'dart:convert';
+import 'dart:io';
+
+class CareProfile {
+  const CareProfile(this.id, this.label, this.ageBand);
+  final String id;
+  final String label;
+  final String ageBand;
+
+  factory CareProfile.fromJson(Map<String, dynamic> json) => CareProfile(
+    json['id'] as String,
+    json['label'] as String,
+    json['age_band'] as String,
+  );
+}
+
+class ProfileRequestException implements Exception {
+  const ProfileRequestException(this.status);
+  final int status;
+}
+
+abstract interface class ProfileClient {
+  Future<void> register(String handle, String password);
+  Future<void> login(String handle, String password);
+  Future<List<CareProfile>> list();
+  Future<void> save(String label, String ageBand, {String? id});
+  Future<void> revoke(String id);
+  Future<void> logout();
+  void forget();
+}
+
+/// Debug transport to the local server through adb reverse. No token is persisted.
+class LoopbackProfileClient implements ProfileClient {
+  String? _token;
+
+  Future<Map<String, dynamic>> _request(
+    String method,
+    String path, {
+    Map<String, dynamic>? body,
+  }) async {
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 5)
+      ..findProxy = (_) => 'DIRECT';
+    try {
+      final request = await client
+          .openUrl(method, Uri.http('127.0.0.1:8000', path))
+          .timeout(const Duration(seconds: 10));
+      request.followRedirects = false;
+      if (_token != null) {
+        request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_token');
+      }
+      if (body != null) {
+        request.headers.contentType = ContentType.json;
+        request.write(jsonEncode(body));
+      }
+      final response = await request.close().timeout(
+        const Duration(seconds: 20),
+      );
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw ProfileRequestException(response.statusCode);
+      }
+      if (response.statusCode == 204) return {};
+      final text = await utf8.decoder
+          .bind(response)
+          .join()
+          .timeout(const Duration(seconds: 10));
+      return jsonDecode(text) as Map<String, dynamic>;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  @override
+  Future<void> register(String handle, String password) async {
+    await _request(
+      'POST',
+      '/local/accounts',
+      body: {'handle': handle, 'password': password},
+    );
+  }
+
+  @override
+  Future<void> login(String handle, String password) async {
+    forget();
+    final result = await _request(
+      'POST',
+      '/local/sessions',
+      body: {'handle': handle, 'password': password},
+    );
+    _token = result['token'] as String;
+  }
+
+  @override
+  Future<List<CareProfile>> list() async {
+    final result = await _request('GET', '/local/profiles');
+    return (result['profiles'] as List<dynamic>)
+        .map((item) => CareProfile.fromJson(item as Map<String, dynamic>))
+        .toList();
+  }
+
+  @override
+  Future<void> save(String label, String ageBand, {String? id}) async {
+    final body = <String, dynamic>{
+      'label': label,
+      'age_band': ageBand,
+      'synthetic_only': true,
+    };
+    if (id == null) {
+      body.addAll({'consent': true, 'consent_version': 'synthetic-profile-v1'});
+    }
+    await _request(
+      id == null ? 'POST' : 'PUT',
+      id == null
+          ? '/local/profiles'
+          : '/local/profiles/${Uri.encodeComponent(id)}',
+      body: body,
+    );
+  }
+
+  @override
+  Future<void> revoke(String id) async {
+    await _request('DELETE', '/local/profiles/${Uri.encodeComponent(id)}');
+  }
+
+  @override
+  Future<void> logout() async {
+    try {
+      if (_token != null) await _request('DELETE', '/local/sessions/current');
+    } finally {
+      forget();
+    }
+  }
+
+  @override
+  void forget() => _token = null;
+}

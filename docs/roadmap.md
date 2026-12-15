@@ -10,7 +10,7 @@ Care is separate from HQ. This is a development prototype, not a clinical servic
 | Model selection policy | Partial | Unit tests cover local preference and free quota gates; no live provider adapters |
 | Synthetic workspace | Prototype | Opt-in local API, isolated expiring sessions and fixed event types; memory only |
 | Mobile timeline | Prototype | Debug-only loopback client and widget tests; requires local server and device testing |
-| Profiles and consent | Local prototype | Encrypted synthetic profiles, account sessions, consent and isolation tested locally. Production identity remains missing. |
+| Profiles and consent | Local prototype | Encrypted synthetic profiles, account sessions, consent and isolation tested locally. Debug mobile workflow and Dart HTTP lifecycle tested. Production identity and device verification remain missing. |
 | OCR and retrieval | Missing | No uploads, document processing or RAG |
 | Care Circle and notifications | Missing | No sharing, authorization or delivery |
 | Directory, appointments, transport | Missing | Timeline labels are examples, not bookings |
