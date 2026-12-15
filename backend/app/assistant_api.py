@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import StrictBool, field_validator
 
-from .assistant_store import AssistantStore
+from .assistant_store import AssistantStore, QuotaExceeded
 from .profile_api import StrictModel, local_only
 from .profile_vault import Busy, Conflict, InvalidLogin, Missing, ProfileVault
 
@@ -86,6 +86,8 @@ def assistant_router(vault: ProfileVault) -> APIRouter:
             raise HTTPException(409, "Local limit reached") from None
         except Busy:
             raise HTTPException(429, "Try again later") from None
+        except QuotaExceeded:
+            raise HTTPException(429, "Daily local usage limit reached") from None
 
     @router.post("/threads", status_code=201)
     def create_thread(profile: str, data: ThreadCreate, session: str = Depends(token)):
@@ -124,6 +126,10 @@ def assistant_router(vault: ProfileVault) -> APIRouter:
     def delete_memory(profile: str, item: str, session: str = Depends(token)):
         call(store.delete_memory, session, profile, item)
         return Response(status_code=204)
+
+    @router.get("/usage")
+    def usage(profile: str, session: str = Depends(token)):
+        return call(store.usage, session, profile)
 
     @router.get("/consent")
     def consent(profile: str, session: str = Depends(token)):

@@ -93,7 +93,7 @@ class ProfileVault:
             con.execute("BEGIN IMMEDIATE")
             version = con.execute("PRAGMA user_version").fetchone()[0]
             application = con.execute("PRAGMA application_id").fetchone()[0]
-            if version not in (0, 1, 2) or (version and application != 0x41434152):
+            if version not in (0, 1, 2, 3) or (version and application != 0x41434152):
                 raise ValueError("Unsupported or unrecognized Care database")
             if version == 0:
                 if application != 0 or con.execute(
@@ -121,6 +121,11 @@ class ProfileVault:
             if version == 1:
                 from .ma_schema import MA_SCHEMA
                 for statement in MA_SCHEMA:
+                    con.execute(statement)
+                version = 2
+            if version == 2:
+                from .usage_schema import USAGE_SCHEMA
+                for statement in USAGE_SCHEMA:
                     con.execute(statement)
 
     def _derive_limited(self, password: str, salt: bytes) -> bytes:

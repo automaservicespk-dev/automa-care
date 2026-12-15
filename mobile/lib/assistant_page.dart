@@ -70,6 +70,8 @@ class _AssistantPageState extends State<AssistantPage> {
           }
           _error = _expired
               ? 'Session expired. Return to profiles and sign in again.'
+              : error.status == 429
+              ? 'The daily local response limit has been reached.'
               : 'The local request could not be completed.';
         });
       }

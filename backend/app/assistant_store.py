@@ -1,17 +1,28 @@
 """Encrypted, profile-scoped synthetic conversations and explicit memory."""
 from contextlib import closing
+from datetime import datetime, timezone
 import json
 import secrets
 from uuid import uuid4
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
+from .providers import ProviderSettings
 from .profile_vault import Conflict, Missing, ProfileVault, subkey, timestamp
+
+
+class QuotaExceeded(Exception):
+    pass
+
+
+def utc_day():
+    return datetime.now(timezone.utc).date().isoformat()
 
 
 class AssistantStore:
     def __init__(self, vault: ProfileVault):
         self.vault = vault
+        self.settings = ProviderSettings.from_environment()
 
     def _scope(self, con, token, profile):
         session = self.vault._session(token)
@@ -84,15 +95,6 @@ class AssistantStore:
         return f"message:{thread}:{sequence}:{role}"
 
     def reply(self, token, profile, thread, text):
-        # Fixed responses cannot execute instructions or make clinical decisions.
-        urgent = any(word in text.lower() for word in
-                     ("chest pain", "can't breathe", "cannot breathe", "suicid", "overdose",
-                      "unconscious", "severe bleeding", "stroke"))
-        response = ("If this may be an emergency, contact local emergency services now. "
-                    "I cannot assess or diagnose emergencies.") if urgent else (
-                    "I can help organize synthetic notes and questions for a qualified clinician. "
-                    "I cannot diagnose, prescribe or change treatment. "
-                    "If this could be an emergency, contact local emergency services now.")
         result = []
         with closing(self.vault._connect()) as con, con:
             con.execute("BEGIN IMMEDIATE")
@@ -101,6 +103,14 @@ class AssistantStore:
             count = con.execute("SELECT count(*) FROM ma_messages WHERE thread_id=?", (thread,)).fetchone()[0]
             if count >= 100:
                 raise Conflict("Message limit reached")
+            day = utc_day()
+            usage = con.execute("SELECT calls FROM ma_daily_usage WHERE profile_id=? AND day=?",
+                                (profile, day)).fetchone()
+            if usage and usage[0] >= self.settings.daily_limit:
+                raise QuotaExceeded()
+            con.execute("""INSERT INTO ma_daily_usage VALUES (?, ?, 1)
+                           ON CONFLICT(profile_id, day) DO UPDATE SET calls=calls+1""", (profile, day))
+            response = self.settings.provider.respond(text)
             for offset, (role, content) in enumerate((("user", text), ("assistant", response))):
                 item = str(uuid4())
                 kind = self._message_kind(thread, count + offset, role)
@@ -109,6 +119,15 @@ class AssistantStore:
                             (item, thread, count + offset, role, nonce, ciphertext))
                 result.append({"id": item, "role": role, "text": content})
         return result
+
+    def usage(self, token, profile):
+        day = utc_day()
+        with closing(self.vault._connect()) as con:
+            self._scope(con, token, profile)
+            row = con.execute("SELECT calls FROM ma_daily_usage WHERE profile_id=? AND day=?",
+                              (profile, day)).fetchone()
+        return {"day": day, "used": row[0] if row else 0, "limit": self.settings.daily_limit,
+                "provider": self.settings.provider.name}
 
     def delete_thread(self, token, profile, thread):
         with closing(self.vault._connect()) as con, con:

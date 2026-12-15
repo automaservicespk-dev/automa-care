@@ -12,7 +12,7 @@ The API is under `/local/profiles/{profile}/ma`. It supports listing and creatin
 
 The database migration adds encrypted titles, topics, messages and memory. Authenticated encryption binds content to the account and profile, and binds messages to their thread, role and sequence. Consent events, identifiers, roles and timestamps remain visible as metadata. Deleting a thread removes its messages. Revoking a profile removes its conversations and memories. Consent audit metadata remains. Filesystem snapshots and backups may retain deleted data. The local profile security limits also apply here.
 
-Responses are fixed templates. A small English keyword check adds emergency escalation wording for some phrases. It can miss emergencies or flag unrelated text. Every response includes a general emergency notice. There is no validated triage, clinical model, safety assessment or automatic medical interpretation. Do not use this prototype for real patients.
+Responses use the [local template provider and daily limits](local-providers.md). A small English keyword check adds emergency escalation wording for some phrases. It can miss emergencies or flag unrelated text. Every response includes a general emergency notice. There is no validated triage, clinical model, safety assessment or automatic medical interpretation. Do not use this prototype for real patients.
 
 Limits are 50 conversations and 50 memory notes per profile, and 100 messages per conversation. Data remains until explicitly deleted or the profile is revoked. Production retention, identity, privacy review, clinical evaluation and independent security review remain required.
 

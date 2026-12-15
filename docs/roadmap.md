@@ -7,7 +7,7 @@ Care is separate from HQ. This is a development prototype, not a clinical servic
 | Area | Status | Evidence / limit |
 | --- | --- | --- |
 | API health, safety and plan display | Implemented | API routes and tests; checkout is disabled |
-| Model selection policy | Partial | Unit tests cover local preference and free quota gates; no live provider adapters |
+| Provider architecture | Local prototype | [Local template and persistent limits](local-providers.md) tested. No model inference or external adapters. |
 | Synthetic workspace | Prototype | Opt-in local API, isolated expiring sessions and fixed event types; memory only |
 | Mobile timeline | Prototype | Debug-only loopback client and widget tests; requires local server and device testing |
 | Profiles and consent | Local prototype | Encrypted synthetic profiles, account sessions, consent and isolation tested locally. Debug mobile workflow and Dart HTTP lifecycle tested. Production identity and device verification remain missing. |
