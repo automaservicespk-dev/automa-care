@@ -1,17 +1,40 @@
 # Local development
 
-## Readiness snapshot (2026-12-14)
+Use synthetic examples only. The local demo is temporary, contains no free text and is disabled by default. Do not enter real patient information.
 
-Observed in the available Windows session: Windows 10 build 19045, 11th Gen Intel Core i5-1145G7, 8 logical CPUs, Python 3.13.17, Git installed, VS Code installed, about 7.4 GiB RAM visible to the session (about 0.4 GiB available at inspection), and about 90.6 GiB free on C:. The Windows app inventory shows VS Code and Python. WMI and `systeminfo` were denied, so Dell model, installed RAM modules, GPU, and full software inventory could not be independently confirmed. `C:\Automa\Automa-Care` is present.
+## Setup
 
-Flutter/Dart, Android SDK/build tools, GitHub CLI and Ollama were not found on PATH or at the checked common locations. VS Code extension listing could not complete because VS Code could not write its profile log directory. Python runs; Git runs. A GitHub connector is authenticated as `automaservicespk-dev`; it lists private `automa-hq` only. A shell GitHub probe failed to connect to github.com:443.
+Use Python 3.13, Flutter 3.50.3, JDK 17 and the Android SDK. Install the Android platform and build tools requested by Flutter. Follow the [Flutter Android guide](https://docs.flutter.dev/platform-integration/android/setup) and [Windows PATH guide](https://docs.flutter.dev/install/add-to-path). Restart terminals after changing PATH.
 
-## Next steps when network and machine access are available
+From the repository root in PowerShell:
 
-1. Install the current stable Flutter SDK from the [official Flutter Windows guide](https://docs.flutter.dev/install/manual). Install Android Studio or the official Android command-line tools, then accept SDK licenses and install the platform/build tools required by Flutter.
-2. Add Flutter `bin` to the user PATH; run `flutter doctor -v` and `flutter doctor --android-licenses`. Install the official Flutter and Dart extensions from the VS Code Marketplace. Add Microsoft's Python extension.
-3. From this directory run `python -m venv .venv`, activate it, `python -m pip install -e ".[dev]"`, then `python -m unittest discover -s backend/tests -t backend`.
-4. Run `flutter pub get`, `flutter analyze`, `flutter test`, then `flutter build apk --debug`. A connected Android device is sufficient; the emulator is optional and needs extra disk/RAM.
-5. Install Ollama from its official distribution only after confirming sufficient free RAM. Keep one small quantized model loaded at a time.
+```powershell
+python -m venv .venv
+& "$PWD/.venv/Scripts/python.exe" -m pip install -r requirements-dev.lock
+& "$PWD/.venv/Scripts/python.exe" -m pip install --no-build-isolation --no-deps -e .
+& "$PWD/.venv/Scripts/python.exe" -m unittest discover -s backend/tests -t backend
+cd mobile
+flutter pub get --enforce-lockfile
+flutter analyze --no-pub
+flutter test --no-pub
+flutter build apk --debug --no-pub
+```
 
-The shell currently has no outbound network route and WMI inventory access is denied. These checks and installs were therefore not claimed as complete.
+## Try the synthetic workspace
+
+Start the API from the repository root:
+
+```powershell
+$env:AUTOMA_CARE_SYNTHETIC_DEMO = '1'
+& "$PWD/.venv/Scripts/python.exe" -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
+```
+
+For a connected, authorized Android device, run `adb reverse tcp:8000 tcp:8000`, then from `mobile` run `flutter run --dart-define=CARE_DEMO=true`. Remove the reverse mapping with `adb reverse --remove tcp:8000` after testing. The app uses fixed loopback transport only in debug builds. Sessions expire after 30 minutes and are reclaimed on the next access or creation; ending a session revokes its token immediately. Restarting the server discards all sessions. Stop the server and clear the environment variable when finished.
+
+VS Code has launch configurations for the local API and tests. Select the project virtual environment if the debugger cannot find Python. Debugger launch and physical device behavior require separate verification.
+
+## Limits
+
+No production identity, durable health records, uploads, medical advice, external AI, sharing or payments are enabled. See [roadmap](roadmap.md). Release signing is deliberately not configured. The Android debug build is not a production release.
+
+The Windows Codex sandbox may run as a different account from the SDK owner. Git can then reject the Flutter SDK as having dubious ownership. Use the supported approval route for host commands where required; do not disable Git ownership checks globally. Network access is controlled by the active Codex permission profile and managed policy.

@@ -7,7 +7,8 @@ __pycache__/
 .env.*
 !.env.example
 .vscode-state/
-.vscode/
+/.vscode/*
+!/.vscode/launch.json
 .idea/
 .dart_tool/
 .packages
@@ -19,4 +20,5 @@ data/
 *.db
 *.log
 coverage/
+*.egg-info/
 .vscode-extensions/

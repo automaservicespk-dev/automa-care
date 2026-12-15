@@ -27,7 +27,7 @@ def select_provider(
             continue
         if not candidate.free_access_confirmed or candidate.quota_used_fraction is None:
             continue
-        if candidate.quota_used_fraction >= QUOTA_SWITCH_THRESHOLD:
+        if not 0 <= candidate.quota_used_fraction < QUOTA_SWITCH_THRESHOLD:
             continue
         eligible.append(candidate)
     # Prefer local inference; order among remote candidates is caller-controlled.

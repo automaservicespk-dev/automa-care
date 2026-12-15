@@ -11,7 +11,7 @@ Private local development foundation for a Flutter mobile app and FastAPI servic
 
 ## Start here
 
-Read [local development](docs/local-development.md) and [architecture](docs/architecture.md). The current laptop session cannot reach GitHub from the shell and has no Flutter or Android SDK installed, so setup and build checks remain pending.
+Read [local development](docs/local-development.md) and [architecture](docs/architecture.md). Read the [roadmap](docs/roadmap.md) for implemented features and limits. Follow the local development guide for reproducible checks and the opt-in synthetic demo.
 
 ## Safety boundary
 
