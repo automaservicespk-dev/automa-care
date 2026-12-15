@@ -15,6 +15,6 @@ Read [local development](docs/local-development.md) and [architecture](docs/arch
 
 ## Safety boundary
 
-The prototype has no real patient monitoring, diagnosis, medication advice or prescribing. Do not upload patient reports. External AI providers are disabled by default and may only be used with synthetic data after an explicit local opt-in. Never commit API keys or `.env` files.
+The prototype supports opt-in local synthetic workflows. It has no real patient monitoring, diagnosis, medication advice or prescribing. Do not upload patient reports. External AI routing and payments remain disabled. Never commit API keys or `.env` files.
 
-Subscription display values are configuration-free product placeholders: Free $0, Premium $18/month, Family $25/month. No payment provider is connected.
+Subscription display values are illustrative. [Server-side entitlements](docs/local-plans.md) default to Free. No payment provider is connected.

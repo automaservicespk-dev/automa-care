@@ -35,6 +35,31 @@ VS Code has launch configurations for the local API and tests. Select the projec
 
 ## Limits
 
-No production identity, durable health records, uploads, medical advice, external AI, sharing or payments are enabled. See [roadmap](roadmap.md). Release signing is deliberately not configured. The Android debug build is not a production release.
+Local synthetic profiles, conversations, consented Circle snapshots, reminders
+and appointment notes can be enabled as described in [local profiles](local-profiles.md).
+The [OCR preview](local-ocr.md) requires a separately configured local executable.
+Real patient data, clinical advice, external AI, device monitoring and payments
+remain disabled. See the [roadmap](roadmap.md). Release signing is deliberately
+not configured. The Android debug build is not a production release.
+
+## Verify the prepared environment
+
+After installing the pinned dependencies, run the following from the repository
+root. The script checks Python dependencies, runs the backend and Flutter
+tests and analysis, and checks that dependency locks and the Gradle wrapper
+stay unchanged. It does not install dependencies or deploy anything.
+
+```powershell
+& "$PWD/.venv/Scripts/python.exe" scripts/verify_local.py --build
+```
+
+Use `--flutter` with the installed Flutter executable path if it is not on PATH.
+Omit `--build` to skip the Android build. Optional native OCR verification
+requires `AUTOMA_CARE_TEST_OCR` to point to the trusted Tesseract executable.
+The Flutter launcher may bootstrap its own SDK tools. The verification
+script refuses the detected Windows launcher when it contains an execution
+policy bypass. Review the [Windows launcher diagnostics](flutter-windows.md)
+and use an approved build host. Physical-device testing and independent
+clinical and privacy review remain outstanding.
 
 The Windows Codex sandbox may run as a different account from the SDK owner. Git can then reject the Flutter SDK as having dubious ownership. Use the supported approval route for host commands where required; do not disable Git ownership checks globally. Network access is controlled by the active Codex permission profile and managed policy.
