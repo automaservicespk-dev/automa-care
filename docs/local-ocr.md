@@ -20,7 +20,7 @@ The image must contain the recognized words SYNTHETIC AUTOMA CARE. This marker c
 
 The configured executable is trusted local code. Protect its directory and use a maintained distribution. Native image processing still carries risk. Production scanning requires isolation, malware controls, consent and retention review, and independent clinical validation.
 
-Automated tests cover the API with a simulated OCR process, PNG validation, and Flutter-generated PNG interoperability. Real Tesseract recognition still requires the local engine and a separate verification run.
+Automated tests cover the API with a simulated OCR process, PNG validation, and Flutter-generated PNG interoperability. A real Tesseract 5.4.0 synthetic image was also verified through the authenticated HTTP API on Windows. The optional native test runs with `AUTOMA_CARE_TEST_OCR` set to the absolute executable path. The bundled fixture is generated from synthetic text.
 
 ## References
 
