@@ -7,12 +7,14 @@ from fastapi.responses import JSONResponse
 from .demo import DemoStore, demo_router
 from .assistant_api import assistant_router
 from .profile_api import profile_router
+from .report_api import report_router
+from .report_ocr import TesseractOcr
 from .profile_vault import ProfileVault
 from .model_router import QUOTA_SWITCH_THRESHOLD
 from .safety import clinical_state
 
 
-def create_app(*, enable_demo: bool = False, store: DemoStore | None = None, vault: ProfileVault | None = None) -> FastAPI:
+def create_app(*, enable_demo: bool = False, store: DemoStore | None = None, vault: ProfileVault | None = None, ocr: TesseractOcr | None = None) -> FastAPI:
     api = FastAPI(title="Automa Care API", version="0.1.0", docs_url="/docs")
 
     @api.exception_handler(RequestValidationError)
@@ -44,9 +46,13 @@ def create_app(*, enable_demo: bool = False, store: DemoStore | None = None, vau
             response.headers["Cache-Control"] = "no-store"
         return response
 
+    if ocr is not None and vault is None:
+        raise ValueError("Local profiles are required for synthetic OCR")
     if vault is not None:
         api.include_router(profile_router(vault))
         api.include_router(assistant_router(vault))
+        if ocr is not None:
+            api.include_router(report_router(vault, ocr))
     if enable_demo:
         api.include_router(demo_router(store if store is not None else DemoStore()))
     return api
@@ -62,5 +68,10 @@ def configured_vault() -> ProfileVault | None:
     return ProfileVault(Path(path))
 
 
+def configured_ocr() -> TesseractOcr | None:
+    path = os.environ.get("AUTOMA_CARE_OCR_EXECUTABLE")
+    return TesseractOcr(Path(path)) if path else None
+
+
 app = create_app(enable_demo=os.environ.get("AUTOMA_CARE_SYNTHETIC_DEMO") == "1",
-                 vault=configured_vault())
+                 vault=configured_vault(), ocr=configured_ocr())

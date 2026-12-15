@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'assistant_client.dart';
+import 'report_client.dart';
 
 class CareProfile {
   const CareProfile(this.id, this.label, this.ageBand);
@@ -32,13 +34,15 @@ abstract interface class ProfileClient {
 }
 
 /// Debug transport to the local server through adb reverse. No token is persisted.
-class LoopbackProfileClient implements ProfileClient, AssistantClient {
+class LoopbackProfileClient
+    implements ProfileClient, AssistantClient, ReportClient {
   String? _token;
 
   Future<Map<String, dynamic>> _request(
     String method,
     String path, {
     Map<String, dynamic>? body,
+    Uint8List? png,
   }) async {
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 5)
@@ -50,6 +54,12 @@ class LoopbackProfileClient implements ProfileClient, AssistantClient {
       request.followRedirects = false;
       if (_token != null) {
         request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_token');
+      }
+      if (png != null) {
+        request.headers.contentType = ContentType('image', 'png');
+        request.headers.set('X-Synthetic-Only', 'true');
+        request.headers.set('X-Consent-Version', 'synthetic-ocr-v1');
+        request.add(png);
       }
       if (body != null) {
         request.headers.contentType = ContentType.json;
@@ -227,6 +237,16 @@ class LoopbackProfileClient implements ProfileClient, AssistantClient {
       'DELETE',
       '${_maPath(profile)}/memories/${Uri.encodeComponent(id)}',
     );
+  }
+
+  @override
+  Future<ReportScan> scan(String profile, Uint8List png) async {
+    final result = await _request(
+      'POST',
+      '/local/profiles/${Uri.encodeComponent(profile)}/reports/scan',
+      png: png,
+    );
+    return ReportScan.fromJson(result);
   }
 
   @override

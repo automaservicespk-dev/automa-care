@@ -12,7 +12,7 @@ Care is separate from HQ. This is a development prototype, not a clinical servic
 | Mobile timeline | Prototype | Debug-only loopback client and widget tests; requires local server and device testing |
 | Profiles and consent | Local prototype | Encrypted synthetic profiles, account sessions, consent and isolation tested locally. Debug mobile workflow and Dart HTTP lifecycle tested. Production identity and device verification remain missing. |
 | Knowledge retrieval | Local prototype | [Curated source-linked search](local-knowledge.md) tested. No generative clinical model. |
-| OCR | Missing | No uploads or document processing |
+| OCR | Experimental | [Opt-in synthetic PNG scanning](local-ocr.md) with consent and bounded processing. Real reports and camera capture disabled. |
 | Care Circle and notifications | Missing | No sharing, authorization or delivery |
 | Directory, appointments, transport | Missing | Timeline labels are examples, not bookings |
 | Subscriptions | Placeholder | Display prices only; no checkout |

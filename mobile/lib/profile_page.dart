@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'assistant_client.dart';
 import 'assistant_page.dart';
 import 'profile_client.dart';
+import 'report_client.dart';
+import 'report_page.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key, required this.client});
@@ -161,6 +163,22 @@ class _ProfilePageState extends State<ProfilePage> {
     });
   }
 
+  Future<void> _openReport(String profile) async {
+    final client = widget.client;
+    if (client is! ReportClient) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            ReportPage(client: client as ReportClient, profile: profile),
+      ),
+    );
+    if (!mounted) return;
+    await _run(() async {
+      final profiles = await widget.client.list();
+      if (mounted) setState(() => _profiles = profiles);
+    });
+  }
+
   Future<void> _openAssistant(String profile) async {
     final client = widget.client;
     if (client is! AssistantClient) return;
@@ -256,6 +274,11 @@ class _ProfilePageState extends State<ProfilePage> {
                     title: Text(profile.label),
                     subtitle: Text(profile.ageBand),
                   ),
+                  if (widget.client is ReportClient)
+                    TextButton(
+                      onPressed: _busy ? null : () => _openReport(profile.id),
+                      child: const Text('Synthetic report scan'),
+                    ),
                   if (widget.client is AssistantClient)
                     TextButton(
                       onPressed: _busy
