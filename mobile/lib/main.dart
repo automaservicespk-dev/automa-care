@@ -19,6 +19,13 @@ class AutomaCareApp extends StatelessWidget {
       colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF176B68)),
       useMaterial3: true,
     ),
+    darkTheme: ThemeData(
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: const Color(0xFF176B68),
+        brightness: Brightness.dark,
+      ),
+      useMaterial3: true,
+    ),
     home: CareHomePage(
       profileClient:
           profileClient ??
@@ -32,6 +39,53 @@ class AutomaCareApp extends StatelessWidget {
               : null),
     ),
   );
+}
+
+class CareWelcomeCard extends StatelessWidget {
+  const CareWelcomeCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: colors.primaryContainer,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ExcludeSemantics(
+            child: Icon(
+              Icons.health_and_safety_outlined,
+              size: 36,
+              color: colors.onPrimaryContainer,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Semantics(
+            header: true,
+            child: Text(
+              'Your care, clearly organized',
+              style: theme.textTheme.headlineSmall?.copyWith(
+                color: colors.onPrimaryContainer,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'This development preview uses synthetic data only.',
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: colors.onPrimaryContainer,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class CareHomePage extends StatefulWidget {
@@ -97,14 +151,15 @@ class _CareHomePageState extends State<CareHomePage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Automa Care')),
       body: ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          const Text(
-            'Your care, clearly organized',
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
+        padding: EdgeInsets.symmetric(
+          horizontal: ((MediaQuery.sizeOf(context).width - 760) / 2).clamp(
+            24.0,
+            double.infinity,
           ),
-          const SizedBox(height: 12),
-          const Text('This development preview uses synthetic data only.'),
+          vertical: 24,
+        ),
+        children: [
+          const CareWelcomeCard(),
           const SizedBox(height: 24),
           const Card(
             child: ListTile(

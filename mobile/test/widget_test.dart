@@ -47,6 +47,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Routine check-in'), findsOneWidget);
     await tester.ensureVisible(find.text('End and clear session'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('End and clear session'));
     await tester.pumpAndSettle();
     expect(client.closed, isTrue);
