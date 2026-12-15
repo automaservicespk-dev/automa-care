@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'assistant_client.dart';
 import 'circle_client.dart';
 import 'report_client.dart';
+import 'reminder_client.dart';
 
 class CareProfile {
   const CareProfile(this.id, this.label, this.ageBand);
@@ -36,7 +37,12 @@ abstract interface class ProfileClient {
 
 /// Debug transport to the local server through adb reverse. No token is persisted.
 class LoopbackProfileClient
-    implements ProfileClient, AssistantClient, ReportClient, CircleClient {
+    implements
+        ProfileClient,
+        AssistantClient,
+        ReportClient,
+        CircleClient,
+        ReminderClient {
   String? _token;
 
   Future<Map<String, dynamic>> _request(
@@ -333,6 +339,49 @@ class LoopbackProfileClient
     return (result['events'] as List<dynamic>)
         .map((v) => (v as Map<String, dynamic>)['kind'] as String)
         .toList();
+  }
+
+  String _reminders(String profile) =>
+      '/local/profiles/${Uri.encodeComponent(profile)}/reminders';
+
+  @override
+  Future<ReminderDay> reminderDay(String profile) async =>
+      ReminderDay.fromJson(await _request('GET', _reminders(profile)));
+
+  @override
+  Future<void> createReminder(
+    String profile,
+    String label,
+    String timeUtc,
+  ) async {
+    await _request(
+      'POST',
+      _reminders(profile),
+      body: {
+        'label': label,
+        'time_utc': timeUtc,
+        'synthetic_only': true,
+        'consent': true,
+        'consent_version': 'synthetic-reminder-v1',
+      },
+    );
+  }
+
+  @override
+  Future<void> markReminder(String profile, String id, String status) async {
+    await _request(
+      'PUT',
+      '${_reminders(profile)}/${Uri.encodeComponent(id)}/today',
+      body: {'status': status},
+    );
+  }
+
+  @override
+  Future<void> deleteReminder(String profile, String id) async {
+    await _request(
+      'DELETE',
+      '${_reminders(profile)}/${Uri.encodeComponent(id)}',
+    );
   }
 
   @override

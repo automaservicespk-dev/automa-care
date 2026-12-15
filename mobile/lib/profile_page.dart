@@ -9,6 +9,8 @@ import 'assistant_page.dart';
 import 'profile_client.dart';
 import 'report_client.dart';
 import 'report_page.dart';
+import 'reminder_client.dart';
+import 'reminder_page.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key, required this.client});
@@ -181,6 +183,22 @@ class _ProfilePageState extends State<ProfilePage> {
     });
   }
 
+  Future<void> _openReminders(String profile) async {
+    final client = widget.client;
+    if (client is! ReminderClient) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            ReminderPage(client: client as ReminderClient, profile: profile),
+      ),
+    );
+    if (!mounted) return;
+    await _run(() async {
+      final profiles = await widget.client.list();
+      if (mounted) setState(() => _profiles = profiles);
+    });
+  }
+
   Future<void> _openReport(String profile) async {
     final client = widget.client;
     if (client is! ReportClient) return;
@@ -301,6 +319,13 @@ class _ProfilePageState extends State<ProfilePage> {
                     TextButton(
                       onPressed: _busy ? null : () => _openCircle(profile.id),
                       child: const Text('Manage Care Circle'),
+                    ),
+                  if (widget.client is ReminderClient)
+                    TextButton(
+                      onPressed: _busy
+                          ? null
+                          : () => _openReminders(profile.id),
+                      child: const Text('Daily reminders and summary'),
                     ),
                   if (widget.client is ReportClient)
                     TextButton(
