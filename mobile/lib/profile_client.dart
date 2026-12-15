@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'assistant_client.dart';
 import 'circle_client.dart';
 import 'health_map_client.dart';
+import 'plan_client.dart';
 import 'report_client.dart';
 import 'reminder_client.dart';
 
@@ -44,7 +45,8 @@ class LoopbackProfileClient
         ReportClient,
         CircleClient,
         ReminderClient,
-        HealthMapClient {
+        HealthMapClient,
+        PlanClient {
   String? _token;
 
   Future<Map<String, dynamic>> _request(
@@ -431,6 +433,15 @@ class LoopbackProfileClient
     await _request(
       'DELETE',
       '${_mapBase(profile)}/appointments/${Uri.encodeComponent(id)}',
+    );
+  }
+
+  @override
+  Future<PlanAccess> planAccess() async {
+    final result = await _request('GET', '/local/entitlements');
+    return PlanAccess(
+      result['plan'] as String?,
+      (result['features'] as List<dynamic>).cast<String>(),
     );
   }
 

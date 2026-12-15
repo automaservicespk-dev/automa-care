@@ -9,6 +9,8 @@ import 'health_map_client.dart';
 import 'health_map_page.dart';
 import 'assistant_page.dart';
 import 'profile_client.dart';
+import 'plan_client.dart';
+import 'plan_page.dart';
 import 'report_client.dart';
 import 'report_page.dart';
 import 'reminder_client.dart';
@@ -318,6 +320,18 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ),
         if (_signedIn) ...[
+          if (widget.client is PlanClient)
+            TextButton(
+              onPressed: _busy
+                  ? null
+                  : () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            PlanPage(client: widget.client as PlanClient),
+                      ),
+                    ),
+              child: const Text('View plan access'),
+            ),
           if (widget.client is CircleClient)
             TextButton(
               onPressed: _busy ? null : () => _openCircle(),

@@ -17,7 +17,7 @@ Care is separate from HQ. This is a development prototype, not a clinical servic
 | Reminders and daily summaries | Local prototype | [Manual synthetic reminders](local-reminders.md) and self-reported daily counts tested. No background delivery. |
 | Health Map and appointments | Local prototype | [Synthetic appointment notes and timeline](local-health-map.md). No external booking or device integration. |
 | Directory and transport | Missing | No service integrations |
-| Subscriptions | Placeholder | Display prices only; no checkout |
+| Subscriptions | Local architecture | [Server-side entitlements](local-plans.md), Free by default. Proposed benefits and checkout disabled. |
 | MA and Health Engine | Local prototype | Encrypted separate conversations, topic-scoped explicit memory and fixed safety responses tested. Health Engine and clinical reasoning remain disabled. |
 | Production data and security | Missing | Requires independent access, retention, encryption, backup and clinical review |
 

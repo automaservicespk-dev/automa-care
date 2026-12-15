@@ -1,7 +1,7 @@
 import os
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from .demo import DemoStore, demo_router
@@ -9,10 +9,11 @@ from .assistant_api import assistant_router
 from .circle_api import circle_router
 from .appointment_api import appointment_router
 from .reminder_api import reminder_router
-from .profile_api import profile_router
+from .profile_api import local_only, profile_router
 from .report_api import report_router
 from .report_ocr import TesseractOcr
 from .profile_vault import ProfileVault
+from .entitlements import Entitlements, catalog, entitlement_dependencies
 from .model_router import QUOTA_SWITCH_THRESHOLD
 from .safety import clinical_state
 
@@ -36,7 +37,7 @@ def create_app(*, enable_demo: bool = False, store: DemoStore | None = None, vau
 
     @api.get("/plans")
     def plans():
-        return {"currency": "USD", "plans": [{"id": "free", "monthly_price": 0}, {"id": "premium", "monthly_price": 18}, {"id": "family", "monthly_price": 25}], "checkout_enabled": False}
+        return catalog()
 
     @api.get("/routing-policy")
     def routing_policy():
@@ -52,13 +53,15 @@ def create_app(*, enable_demo: bool = False, store: DemoStore | None = None, vau
     if ocr is not None and vault is None:
         raise ValueError("Local profiles are required for synthetic OCR")
     if vault is not None:
+        require, view = entitlement_dependencies(vault, Entitlements())
+        api.add_api_route("/local/entitlements", view, methods=["GET"], dependencies=[Depends(local_only)])
         api.include_router(profile_router(vault))
-        api.include_router(assistant_router(vault))
-        api.include_router(circle_router(vault))
-        api.include_router(reminder_router(vault))
-        api.include_router(appointment_router(vault))
+        api.include_router(assistant_router(vault), dependencies=[Depends(require("assistant")), Depends(require("knowledge"))])
+        api.include_router(circle_router(vault), dependencies=[Depends(require("circle"))])
+        api.include_router(reminder_router(vault), dependencies=[Depends(require("reminders"))])
+        api.include_router(appointment_router(vault), dependencies=[Depends(require("health_map"))])
         if ocr is not None:
-            api.include_router(report_router(vault, ocr))
+            api.include_router(report_router(vault, ocr), dependencies=[Depends(require("reports"))])
     if enable_demo:
         api.include_router(demo_router(store if store is not None else DemoStore()))
     return api
