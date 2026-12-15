@@ -93,7 +93,7 @@ class ProfileVault:
             con.execute("BEGIN IMMEDIATE")
             version = con.execute("PRAGMA user_version").fetchone()[0]
             application = con.execute("PRAGMA application_id").fetchone()[0]
-            if version not in (0, 1, 2, 3, 4, 5) or (version and application != 0x41434152):
+            if version not in (0, 1, 2, 3, 4, 5, 6) or (version and application != 0x41434152):
                 raise ValueError("Unsupported or unrecognized Care database")
             if version == 0:
                 if application != 0 or con.execute(
@@ -136,6 +136,11 @@ class ProfileVault:
             if version == 4:
                 from .reminder_schema import REMINDER_SCHEMA
                 for statement in REMINDER_SCHEMA:
+                    con.execute(statement)
+                version = 5
+            if version == 5:
+                from .appointment_schema import APPOINTMENT_SCHEMA
+                for statement in APPOINTMENT_SCHEMA:
                     con.execute(statement)
 
     def _derive_limited(self, password: str, salt: bytes) -> bytes:
@@ -257,9 +262,14 @@ class ProfileVault:
                                  (profile, session.owner)).fetchall()
             reminders = con.execute("SELECT id FROM reminders WHERE profile_id=?", (profile,)).fetchall() if con.execute(
                 "SELECT 1 FROM profiles WHERE id=? AND owner=?", (profile, session.owner)).fetchone() else []
+            appointments = con.execute("""SELECT a.id FROM appointments a JOIN profiles p ON p.id=a.profile_id
+                                          WHERE p.id=? AND p.owner=?""", (profile, session.owner)).fetchall()
             deleted = con.execute("DELETE FROM profiles WHERE id=? AND owner=?", (profile, session.owner))
             if deleted.rowcount != 1:
                 raise Missing("Profile not found")
+            for appointment in appointments:
+                con.execute("INSERT INTO appointment_consent VALUES (?, ?, ?, ?, 'revoke', 'synthetic-appointment-v1', ?)",
+                            (str(uuid4()), session.owner, profile, appointment["id"], timestamp()))
             for reminder in reminders:
                 con.execute("INSERT INTO reminder_consent VALUES (?, ?, ?, ?, 'revoke', 'synthetic-reminder-v1', ?)",
                             (str(uuid4()), session.owner, profile, reminder["id"], timestamp()))

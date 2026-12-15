@@ -94,6 +94,8 @@ class ProviderLimitTests(unittest.TestCase):
     def test_v2_upgrade_and_profile_deletion(self):
         self.store.reply(self.token, self.profile, self.thread, "Synthetic: preserved message")
         with closing(sqlite3.connect(self.path)) as con, con:
+            con.execute("DROP TABLE appointments")
+            con.execute("DROP TABLE appointment_consent")
             con.execute("DROP TABLE reminder_marks")
             con.execute("DROP TABLE reminders")
             con.execute("DROP TABLE reminder_consent")

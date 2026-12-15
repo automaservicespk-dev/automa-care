@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'assistant_client.dart';
 import 'circle_client.dart';
 import 'circle_page.dart';
+import 'health_map_client.dart';
+import 'health_map_page.dart';
 import 'assistant_page.dart';
 import 'profile_client.dart';
 import 'report_client.dart';
@@ -183,6 +185,22 @@ class _ProfilePageState extends State<ProfilePage> {
     });
   }
 
+  Future<void> _openHealthMap(String profile) async {
+    final client = widget.client;
+    if (client is! HealthMapClient) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            HealthMapPage(client: client as HealthMapClient, profile: profile),
+      ),
+    );
+    if (!mounted) return;
+    await _run(() async {
+      final profiles = await widget.client.list();
+      if (mounted) setState(() => _profiles = profiles);
+    });
+  }
+
   Future<void> _openReminders(String profile) async {
     final client = widget.client;
     if (client is! ReminderClient) return;
@@ -319,6 +337,13 @@ class _ProfilePageState extends State<ProfilePage> {
                     TextButton(
                       onPressed: _busy ? null : () => _openCircle(profile.id),
                       child: const Text('Manage Care Circle'),
+                    ),
+                  if (widget.client is HealthMapClient)
+                    TextButton(
+                      onPressed: _busy
+                          ? null
+                          : () => _openHealthMap(profile.id),
+                      child: const Text('Open Health Map'),
                     ),
                   if (widget.client is ReminderClient)
                     TextButton(

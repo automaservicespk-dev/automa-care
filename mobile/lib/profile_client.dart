@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'assistant_client.dart';
 import 'circle_client.dart';
+import 'health_map_client.dart';
 import 'report_client.dart';
 import 'reminder_client.dart';
 
@@ -42,7 +43,8 @@ class LoopbackProfileClient
         AssistantClient,
         ReportClient,
         CircleClient,
-        ReminderClient {
+        ReminderClient,
+        HealthMapClient {
   String? _token;
 
   Future<Map<String, dynamic>> _request(
@@ -381,6 +383,54 @@ class LoopbackProfileClient
     await _request(
       'DELETE',
       '${_reminders(profile)}/${Uri.encodeComponent(id)}',
+    );
+  }
+
+  String _mapBase(String profile) =>
+      '/local/profiles/${Uri.encodeComponent(profile)}';
+
+  @override
+  Future<List<HealthMapEntry>> healthMap(String profile) async {
+    final result = await _request('GET', '${_mapBase(profile)}/health-map');
+    return (result['entries'] as List<dynamic>)
+        .map((v) => HealthMapEntry.fromJson(v as Map<String, dynamic>))
+        .toList();
+  }
+
+  @override
+  Future<void> createAppointment(
+    String profile,
+    String label,
+    String day,
+    String timeUtc,
+  ) async {
+    await _request(
+      'POST',
+      '${_mapBase(profile)}/appointments',
+      body: {
+        'label': label,
+        'day': day,
+        'time_utc': timeUtc,
+        'synthetic_only': true,
+        'consent': true,
+        'consent_version': 'synthetic-appointment-v1',
+      },
+    );
+  }
+
+  @override
+  Future<void> cancelAppointment(String profile, String id) async {
+    await _request(
+      'POST',
+      '${_mapBase(profile)}/appointments/${Uri.encodeComponent(id)}/cancel',
+    );
+  }
+
+  @override
+  Future<void> deleteAppointment(String profile, String id) async {
+    await _request(
+      'DELETE',
+      '${_mapBase(profile)}/appointments/${Uri.encodeComponent(id)}',
     );
   }
 

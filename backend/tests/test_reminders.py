@@ -98,11 +98,11 @@ class ReminderTests(unittest.TestCase):
 
     def test_v4_upgrade_preserves_profiles(self):
         with closing(sqlite3.connect(self.path)) as con, con:
-            for table in ("reminder_marks", "reminders", "reminder_consent"):
+            for table in ("appointments", "appointment_consent", "reminder_marks", "reminders", "reminder_consent"):
                 con.execute("DROP TABLE " + table)
             con.execute("PRAGMA user_version=4")
         vault = ProfileVault(self.path)
         token = vault.login("synthetic_owner", "synthetic passphrase owner")
         self.assertEqual(vault.list_profiles(token)[0]["label"], "synthetic_profile")
         with closing(sqlite3.connect(self.path)) as con:
-            self.assertEqual(con.execute("PRAGMA user_version").fetchone()[0], 5)
+            self.assertEqual(con.execute("PRAGMA user_version").fetchone()[0], 6)
