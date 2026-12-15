@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'assistant_client.dart';
+import 'circle_client.dart';
 import 'report_client.dart';
 
 class CareProfile {
@@ -35,7 +36,7 @@ abstract interface class ProfileClient {
 
 /// Debug transport to the local server through adb reverse. No token is persisted.
 class LoopbackProfileClient
-    implements ProfileClient, AssistantClient, ReportClient {
+    implements ProfileClient, AssistantClient, ReportClient, CircleClient {
   String? _token;
 
   Future<Map<String, dynamic>> _request(
@@ -247,6 +248,91 @@ class LoopbackProfileClient
       png: png,
     );
     return ReportScan.fromJson(result);
+  }
+
+  String _circleProfile(String profile) =>
+      '/local/profiles/${Uri.encodeComponent(profile)}/circle';
+  String _circleShare(String share) =>
+      '/local/circle/shares/${Uri.encodeComponent(share)}';
+
+  @override
+  Future<List<CircleShare>> owned(String profile) async {
+    final result = await _request('GET', _circleProfile(profile));
+    return (result['shares'] as List<dynamic>)
+        .map((v) => CircleShare.fromJson(v as Map<String, dynamic>))
+        .toList();
+  }
+
+  @override
+  Future<CircleInvitation> invite(String profile, String handle) async {
+    final result = await _request(
+      'POST',
+      _circleProfile(profile),
+      body: {
+        'recipient_handle': handle,
+        'consent': true,
+        'consent_version': 'synthetic-circle-v1',
+      },
+    );
+    return CircleInvitation(
+      result['id'] as String,
+      result['share_code'] as String,
+    );
+  }
+
+  @override
+  Future<void> revokeShare(String profile, String share) async {
+    await _request(
+      'DELETE',
+      '${_circleProfile(profile)}/${Uri.encodeComponent(share)}',
+    );
+  }
+
+  @override
+  Future<List<CircleShare>> inbox() async {
+    final result = await _request('GET', '/local/circle/inbox');
+    return (result['shares'] as List<dynamic>)
+        .map((v) => CircleShare.fromJson(v as Map<String, dynamic>))
+        .toList();
+  }
+
+  @override
+  Future<void> accept(String share, String code) async {
+    await _request(
+      'POST',
+      '${_circleShare(share)}/accept',
+      body: {
+        'code': code,
+        'consent': true,
+        'consent_version': 'synthetic-circle-v1',
+      },
+    );
+  }
+
+  @override
+  Future<Map<String, String>> summary(String share, String code) async {
+    final result = await _request(
+      'POST',
+      '${_circleShare(share)}/summary',
+      body: {'code': code},
+    );
+    return {
+      'label': result['label'] as String,
+      'age_band': result['age_band'] as String,
+    };
+  }
+
+  @override
+  Future<void> closeShare(String share) async {
+    await _request('DELETE', _circleShare(share));
+  }
+
+  @override
+  Future<List<String>> notifications() async {
+    final result = await _request('GET', '/local/circle/notifications');
+    return (result['events'] as List<dynamic>)
+        .map((v) => (v as Map<String, dynamic>)['kind'] as String)
+        .toList();
   }
 
   @override

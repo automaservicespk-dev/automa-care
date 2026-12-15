@@ -13,7 +13,7 @@ Care is separate from HQ. This is a development prototype, not a clinical servic
 | Profiles and consent | Local prototype | Encrypted synthetic profiles, account sessions, consent and isolation tested locally. Debug mobile workflow and Dart HTTP lifecycle tested. Production identity and device verification remain missing. |
 | Knowledge retrieval | Local prototype | [Curated source-linked search](local-knowledge.md) tested. No generative clinical model. |
 | OCR | Experimental | [Opt-in synthetic PNG scanning](local-ocr.md) with consent and bounded processing. Real reports and camera capture disabled. |
-| Care Circle and notifications | Missing | No sharing, authorization or delivery |
+| Care Circle and notifications | Local prototype | [Consented encrypted snapshots](local-circle.md) and in-app events tested. No push delivery or real data. |
 | Directory, appointments, transport | Missing | Timeline labels are examples, not bookings |
 | Subscriptions | Placeholder | Display prices only; no checkout |
 | MA and Health Engine | Local prototype | Encrypted separate conversations, topic-scoped explicit memory and fixed safety responses tested. Health Engine and clinical reasoning remain disabled. |
@@ -25,5 +25,5 @@ Care is separate from HQ. This is a development prototype, not a clinical servic
 2. Review the [local profile design](local-profiles.md) and define production identity, retention and threat models before sharing or real data.
 3. Review the [local MA prototype](local-ma.md), its isolation and deletion tests. Define a separate safety review before any model integration.
 4. Review the local knowledge catalog and evaluate synthetic document processing in isolation. Add explicit consent and security checks first.
-5. Add nonclinical directory and scheduling seams, then reviewed sharing and notification features.
+5. Review [local Care Circle](local-circle.md) and its permission tests. Add nonclinical directory and scheduling seams.
 6. Keep clinical, monitoring and payment functionality disabled until separate authorization and validation.

@@ -93,7 +93,7 @@ class ProfileVault:
             con.execute("BEGIN IMMEDIATE")
             version = con.execute("PRAGMA user_version").fetchone()[0]
             application = con.execute("PRAGMA application_id").fetchone()[0]
-            if version not in (0, 1, 2, 3) or (version and application != 0x41434152):
+            if version not in (0, 1, 2, 3, 4) or (version and application != 0x41434152):
                 raise ValueError("Unsupported or unrecognized Care database")
             if version == 0:
                 if application != 0 or con.execute(
@@ -126,6 +126,11 @@ class ProfileVault:
             if version == 2:
                 from .usage_schema import USAGE_SCHEMA
                 for statement in USAGE_SCHEMA:
+                    con.execute(statement)
+                version = 3
+            if version == 3:
+                from .circle_schema import CIRCLE_SCHEMA
+                for statement in CIRCLE_SCHEMA:
                     con.execute(statement)
 
     def _derive_limited(self, password: str, salt: bytes) -> bytes:
@@ -242,8 +247,16 @@ class ProfileVault:
         session = self._session(token)
         with closing(self._connect()) as con, con:
             con.execute("BEGIN IMMEDIATE")
+            shares = con.execute("""SELECT id, recipient FROM circle_shares
+                                    WHERE profile_id=? AND owner=? AND status IN ('pending','active')""",
+                                 (profile, session.owner)).fetchall()
             deleted = con.execute("DELETE FROM profiles WHERE id=? AND owner=?", (profile, session.owner))
             if deleted.rowcount != 1:
                 raise Missing("Profile not found")
+            for share in shares:
+                con.execute("INSERT INTO circle_audit VALUES (?, ?, ?, ?, ?, 'revoked', 'synthetic-circle-v1', ?)",
+                            (str(uuid4()), session.owner, share["recipient"], profile, share["id"], timestamp()))
+                con.execute("INSERT INTO circle_events VALUES (?, ?, ?, 'revoked', ?)",
+                            (str(uuid4()), share["recipient"], share["id"], timestamp()))
             con.execute("INSERT INTO consent_events VALUES (?, ?, ?, 'revoke', 'synthetic-profile-v1', ?)",
                         (str(uuid4()), session.owner, profile, timestamp()))

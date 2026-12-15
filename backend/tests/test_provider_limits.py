@@ -94,6 +94,9 @@ class ProviderLimitTests(unittest.TestCase):
     def test_v2_upgrade_and_profile_deletion(self):
         self.store.reply(self.token, self.profile, self.thread, "Synthetic: preserved message")
         with closing(sqlite3.connect(self.path)) as con, con:
+            con.execute("DROP TABLE circle_audit")
+            con.execute("DROP TABLE circle_events")
+            con.execute("DROP TABLE circle_shares")
             con.execute("DROP TABLE ma_daily_usage")
             con.execute("PRAGMA user_version=2")
         vault = ProfileVault(self.path)

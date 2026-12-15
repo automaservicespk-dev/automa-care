@@ -6,6 +6,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from .demo import DemoStore, demo_router
 from .assistant_api import assistant_router
+from .circle_api import circle_router
 from .profile_api import profile_router
 from .report_api import report_router
 from .report_ocr import TesseractOcr
@@ -51,6 +52,7 @@ def create_app(*, enable_demo: bool = False, store: DemoStore | None = None, vau
     if vault is not None:
         api.include_router(profile_router(vault))
         api.include_router(assistant_router(vault))
+        api.include_router(circle_router(vault))
         if ocr is not None:
             api.include_router(report_router(vault, ocr))
     if enable_demo:

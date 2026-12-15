@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'assistant_client.dart';
+import 'circle_client.dart';
+import 'circle_page.dart';
 import 'assistant_page.dart';
 import 'profile_client.dart';
 import 'report_client.dart';
@@ -163,6 +165,22 @@ class _ProfilePageState extends State<ProfilePage> {
     });
   }
 
+  Future<void> _openCircle([String? profile]) async {
+    final client = widget.client;
+    if (client is! CircleClient) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            CirclePage(client: client as CircleClient, profile: profile),
+      ),
+    );
+    if (!mounted) return;
+    await _run(() async {
+      final profiles = await widget.client.list();
+      if (mounted) setState(() => _profiles = profiles);
+    });
+  }
+
   Future<void> _openReport(String profile) async {
     final client = widget.client;
     if (client is! ReportClient) return;
@@ -264,6 +282,11 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ),
         if (_signedIn) ...[
+          if (widget.client is CircleClient)
+            TextButton(
+              onPressed: _busy ? null : () => _openCircle(),
+              child: const Text('Care Circle inbox'),
+            ),
           Text('Your profiles', style: Theme.of(context).textTheme.titleLarge),
           if (_profiles.isEmpty) const Text('No profiles yet.'),
           for (final profile in _profiles)
@@ -274,6 +297,11 @@ class _ProfilePageState extends State<ProfilePage> {
                     title: Text(profile.label),
                     subtitle: Text(profile.ageBand),
                   ),
+                  if (widget.client is CircleClient)
+                    TextButton(
+                      onPressed: _busy ? null : () => _openCircle(profile.id),
+                      child: const Text('Manage Care Circle'),
+                    ),
                   if (widget.client is ReportClient)
                     TextButton(
                       onPressed: _busy ? null : () => _openReport(profile.id),
