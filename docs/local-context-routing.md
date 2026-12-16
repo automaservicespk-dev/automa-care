@@ -7,10 +7,7 @@ allergies, plus communication and accessibility preferences. Create it with
 same path and revoke it with DELETE on its ID under `/ma/memories`. Replace it
 by revoking and creating a new context.
 
-The context is encrypted with the existing profile-scoped MA key. Only
-allowlisted communication preferences influence the fixed response wording.
-Clinical labels and free-text memories are never inserted into generated
-responses. Saved notes remain visible in the selected topic's context.
+The context is encrypted with the existing profile-scoped MA key. Allowlisted communication preferences and the presence of topic-relevant saved lists influence fixed response wording. Clinical labels and free-text memories are never inserted into responses. Saved notes remain visible in the selected topic's context.
 Structured context applies across topics of the same profile. Consent removal
 prevents future use. Existing conversation text remains until its thread is
 deleted. Profile revocation deletes the content and records consent revocations.

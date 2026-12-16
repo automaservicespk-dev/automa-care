@@ -19,3 +19,7 @@ OCR and field parsing can make mistakes. Explanations describe report labels onl
 - [Tesseract documentation](https://tesseract-ocr.github.io/tessdoc/Home.html)
 - [Tesseract source and license](https://github.com/tesseract-ocr/tesseract)
 - [OWASP file upload guidance](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html)
+
+## Verification
+
+Set `AUTOMA_CARE_TEST_OCR` to the absolute trusted executable path to run the native fixture tests. The loopback HTTP test exercises registration, scanning, review, encrypted storage, replay rejection and deletion using a temporary database. This does not verify a physical Android device or clinical interpretation.
