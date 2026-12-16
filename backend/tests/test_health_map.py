@@ -84,6 +84,8 @@ class HealthMapTests(unittest.TestCase):
 
     def test_v5_migration_preserves_profile(self):
         with closing(sqlite3.connect(self.path)) as con, con:
+            con.execute("DROP TABLE reports")
+            con.execute("DROP TABLE report_consent")
             con.execute("DROP TABLE ma_provider_usage")
             con.execute("DROP TABLE appointments")
             con.execute("DROP TABLE appointment_consent")
@@ -92,4 +94,4 @@ class HealthMapTests(unittest.TestCase):
         token = vault.login("synthetic_owner", "synthetic passphrase owner")
         self.assertEqual(vault.list_profiles(token)[0]["id"], self.profile)
         with closing(sqlite3.connect(self.path)) as con:
-            self.assertEqual(con.execute("PRAGMA user_version").fetchone()[0], 7)
+            self.assertEqual(con.execute("PRAGMA user_version").fetchone()[0], 8)

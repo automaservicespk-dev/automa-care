@@ -43,6 +43,7 @@ class LoopbackProfileClient
         ProfileClient,
         AssistantClient,
         ReportClient,
+        ReportHistoryClient,
         CircleClient,
         ReminderClient,
         HealthMapClient,
@@ -248,6 +249,40 @@ class LoopbackProfileClient
       'DELETE',
       '${_maPath(profile)}/memories/${Uri.encodeComponent(id)}',
     );
+  }
+
+  String _reports(String profile) =>
+      '/local/profiles/${Uri.encodeComponent(profile)}/reports';
+
+  @override
+  Future<void> saveReport(
+    String profile,
+    String ticket,
+    Map<String, String> fields,
+  ) async {
+    await _request(
+      'POST',
+      _reports(profile),
+      body: {
+        'ticket': ticket,
+        'fields': fields,
+        'verified': true,
+        'synthetic_only': true,
+        'consent': true,
+        'consent_version': 'synthetic-report-history-v1',
+      },
+    );
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> reportHistory(String profile) async {
+    final result = await _request('GET', _reports(profile));
+    return (result['reports'] as List<dynamic>).cast<Map<String, dynamic>>();
+  }
+
+  @override
+  Future<void> deleteReport(String profile, String id) async {
+    await _request('DELETE', '${_reports(profile)}/${Uri.encodeComponent(id)}');
   }
 
   @override

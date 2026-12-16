@@ -12,7 +12,7 @@ Care is separate from HQ. This is a development prototype, not a clinical servic
 | Mobile timeline | Prototype | Debug-only loopback client and widget tests; requires local server and device testing |
 | Profiles and consent | Local prototype | Encrypted synthetic profiles, account sessions, consent and isolation tested locally. Debug mobile workflow and Dart HTTP lifecycle tested. Production identity and device verification remain missing. |
 | Knowledge retrieval | Local prototype | [Source registry, validated local ingestion and traceable FTS5 retrieval](local-knowledge.md) tested. No generative clinical model. |
-| OCR | Experimental | [Opt-in synthetic PNG scanning](local-ocr.md) with consent and bounded processing. Real reports and camera capture disabled. |
+| OCR | Local prototype | [Synthetic scanning, reviewed fields and encrypted history](local-ocr.md) tested on API. Real reports and camera capture disabled. |
 | Care Circle and notifications | Local prototype | [Consented encrypted snapshots](local-circle.md) and in-app events tested. No push delivery or real data. |
 | Reminders and daily summaries | Local prototype | [Manual synthetic reminders](local-reminders.md) and self-reported daily counts tested. No background delivery. |
 | Health Map and appointments | Local prototype | [Synthetic appointment notes and timeline](local-health-map.md). No external booking or device integration. |

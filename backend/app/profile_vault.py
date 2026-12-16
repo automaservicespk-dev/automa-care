@@ -93,7 +93,7 @@ class ProfileVault:
             con.execute("BEGIN IMMEDIATE")
             version = con.execute("PRAGMA user_version").fetchone()[0]
             application = con.execute("PRAGMA application_id").fetchone()[0]
-            if version not in (0, 1, 2, 3, 4, 5, 6, 7) or (version and application != 0x41434152):
+            if version not in (0, 1, 2, 3, 4, 5, 6, 7, 8) or (version and application != 0x41434152):
                 raise ValueError("Unsupported or unrecognized Care database")
             if version == 0:
                 if application != 0 or con.execute(
@@ -146,6 +146,12 @@ class ProfileVault:
             if version == 6:
                 from .provider_schema import PROVIDER_SCHEMA
                 for statement in PROVIDER_SCHEMA:
+                    con.execute(statement)
+                version = 7
+
+            if version == 7:
+                from .report_schema import REPORT_SCHEMA
+                for statement in REPORT_SCHEMA:
                     con.execute(statement)
 
     def _derive_limited(self, password: str, salt: bytes) -> bytes:
@@ -274,9 +280,14 @@ class ProfileVault:
                 ((e.kind='thread' AND EXISTS (SELECT 1 FROM ma_threads t WHERE t.id=e.item_id AND t.profile_id=e.profile_id))
                  OR (e.kind='memory' AND EXISTS (SELECT 1 FROM ma_memories m WHERE m.id=e.item_id AND m.profile_id=e.profile_id)))""",
                 (session.owner, profile)).fetchall()
+            reports = con.execute("""SELECT r.id FROM reports r JOIN profiles p ON p.id=r.profile_id
+                WHERE p.id=? AND p.owner=?""", (profile, session.owner)).fetchall()
             deleted = con.execute("DELETE FROM profiles WHERE id=? AND owner=?", (profile, session.owner))
             if deleted.rowcount != 1:
                 raise Missing("Profile not found")
+            for report in reports:
+                con.execute("INSERT INTO report_consent VALUES (?, ?, ?, ?, 'revoke', 'synthetic-report-history-v1', ?)",
+                            (str(uuid4()), session.owner, profile, report["id"], timestamp()))
             for grant in ma_grants:
                 con.execute("INSERT INTO ma_consent_events VALUES (?, ?, ?, ?, ?, 'revoke', ?, ?)",
                             (str(uuid4()), session.owner, profile, grant["item_id"], grant["kind"], grant["version"], timestamp()))
