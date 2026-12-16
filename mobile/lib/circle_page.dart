@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'circle_client.dart';
+import 'notification_client.dart';
+import 'notification_page.dart';
 import 'profile_client.dart';
 
 class CirclePage extends StatefulWidget {
@@ -250,6 +252,22 @@ class _CirclePageState extends State<CirclePage> {
                   title: Text(share.handle),
                   subtitle: Text(share.status),
                 ),
+                if (share.status == 'active' &&
+                    widget.client is NotificationClient)
+                  TextButton(
+                    onPressed: _busy
+                        ? null
+                        : () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => NotificationPage(
+                                client: widget.client as NotificationClient,
+                                profile: widget.profile,
+                                share: share.id,
+                              ),
+                            ),
+                          ),
+                    child: const Text('Scheduled notices'),
+                  ),
                 if (!owner && share.status == 'pending')
                   TextButton(
                     onPressed: _busy ? null : () => _receive(share, true),

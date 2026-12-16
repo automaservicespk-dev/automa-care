@@ -148,8 +148,15 @@ class LocalInferenceTests(unittest.TestCase):
                     day TEXT NOT NULL, provider TEXT NOT NULL CHECK(provider IN ('local-template','local-brief')),
                     calls INTEGER NOT NULL CHECK(calls >= 0), PRIMARY KEY(profile_id, day, provider))""")
                 con.execute("INSERT INTO ma_provider_usage VALUES (?, '2026-12-16', 'local-template', 3)", (profile,))
+                con.execute("DROP TABLE IF EXISTS circle_notification_consent")
+                con.execute("DROP TABLE IF EXISTS circle_notification_schedules")
+                con.execute("DROP TABLE IF EXISTS notification_consent")
+                con.execute("DROP TABLE IF EXISTS notification_receipts")
+                con.execute("DROP TABLE IF EXISTS notification_preferences")
+                con.execute("DROP TABLE IF EXISTS wellness_checkins")
+                con.execute("DROP TABLE IF EXISTS wellness_consent")
                 con.execute("PRAGMA user_version=8")
             ProfileVault(path)
             with closing(sqlite3.connect(path)) as con:
-                self.assertEqual(con.execute("PRAGMA user_version").fetchone()[0], 9)
+                self.assertEqual(con.execute("PRAGMA user_version").fetchone()[0], 11)
                 self.assertEqual(con.execute("SELECT calls FROM ma_provider_usage").fetchone()[0], 3)

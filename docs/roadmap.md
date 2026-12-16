@@ -13,8 +13,8 @@ Care is separate from HQ. This is a development prototype, not a clinical servic
 | Profiles and consent | Local prototype | Encrypted synthetic profiles, account sessions, consent and isolation tested locally. Debug mobile workflow and Dart HTTP lifecycle tested. Production identity and device verification remain missing. |
 | Knowledge retrieval | Local prototype | [Source registry, validated local ingestion and gated bundled summaries](local-knowledge.md) tested. No generative clinical model. |
 | OCR | Local prototype | [Synthetic scanning, reviewed fields and encrypted history](local-ocr.md) tested on API. Real reports and camera capture disabled. |
-| Care Circle and notifications | Local prototype | [Consented encrypted snapshots](local-circle.md) and in-app events tested. No push delivery or real data. |
-| Reminders and daily summaries | Local prototype | [Manual synthetic reminders](local-reminders.md) and self-reported daily counts tested. No background delivery. |
+| Care Circle and notifications | Local prototype | [Consented encrypted snapshots](local-circle.md) and [dual-consent scheduled in-app notices](scheduled-notices.md) tested. No push delivery. |
+| Reminders and daily summaries | Local prototype | [Synthetic reminders](local-reminders.md), [foreground notices and encrypted wellness check-ins](scheduled-notices.md) tested. No background delivery. |
 | Health Map and appointments | Local prototype | [Synthetic appointment notes and timeline](local-health-map.md). No external booking or device integration. |
 | Directory and transport | Missing | No service integrations |
 | Subscriptions | Local architecture | [Server-side entitlements](local-plans.md), Free by default. Proposed benefits and checkout disabled. |
@@ -44,3 +44,7 @@ The native OCR HTTP regression covers the synthetic scan-to-review lifecycle. Ba
 The optional local adapter selects approved guidance using a constrained JSON response. It supports a second local endpoint and falls back to deterministic guidance. Tests cover privacy filtering, consent, profile isolation, emergency bypass, threshold switching, failure and database migration. A real model has not been run because available memory was low and no installed runtime was found. See [local inference](local-inference.md) and [Android testing](android-testing.md).
 
 Next priorities are actual model evaluation on suitable hardware, reliable scheduled notifications, location discovery and device integration design. Clinical reasoning and external health-data routing remain disabled.
+
+## Notification and wellness verification
+
+The local API computes due notices by UTC day and records acknowledgements. Owner and caregiver schedules require separate consent. The mobile screen polls while open. Wellness check-ins are self-reported categories with encrypted history and deletion. Backend tests cover permission boundaries, revocation and schedule behavior. Device delivery and Flutter widget execution remain pending an approved build host.

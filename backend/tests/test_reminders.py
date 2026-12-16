@@ -100,9 +100,16 @@ class ReminderTests(unittest.TestCase):
         with closing(sqlite3.connect(self.path)) as con, con:
             for table in ("reports", "report_consent", "ma_provider_usage", "appointments", "appointment_consent", "reminder_marks", "reminders", "reminder_consent"):
                 con.execute("DROP TABLE " + table)
+            con.execute("DROP TABLE IF EXISTS circle_notification_consent")
+            con.execute("DROP TABLE IF EXISTS circle_notification_schedules")
+            con.execute("DROP TABLE IF EXISTS notification_consent")
+            con.execute("DROP TABLE IF EXISTS notification_receipts")
+            con.execute("DROP TABLE IF EXISTS notification_preferences")
+            con.execute("DROP TABLE IF EXISTS wellness_checkins")
+            con.execute("DROP TABLE IF EXISTS wellness_consent")
             con.execute("PRAGMA user_version=4")
         vault = ProfileVault(self.path)
         token = vault.login("synthetic_owner", "synthetic passphrase owner")
         self.assertEqual(vault.list_profiles(token)[0]["label"], "synthetic_profile")
         with closing(sqlite3.connect(self.path)) as con:
-            self.assertEqual(con.execute("PRAGMA user_version").fetchone()[0], 9)
+            self.assertEqual(con.execute("PRAGMA user_version").fetchone()[0], 11)

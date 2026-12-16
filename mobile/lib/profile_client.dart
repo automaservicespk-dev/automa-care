@@ -6,9 +6,11 @@ import 'assistant_client.dart';
 import 'circle_client.dart';
 import 'health_context_client.dart';
 import 'health_map_client.dart';
+import 'notification_client.dart';
 import 'plan_client.dart';
 import 'report_client.dart';
 import 'reminder_client.dart';
+import 'wellness_client.dart';
 
 class CareProfile {
   const CareProfile(this.id, this.label, this.ageBand);
@@ -49,6 +51,8 @@ class LoopbackProfileClient
         HealthContextClient,
         CircleClient,
         ReminderClient,
+        NotificationClient,
+        WellnessClient,
         HealthMapClient,
         PlanClient {
   String? _token;
@@ -58,13 +62,14 @@ class LoopbackProfileClient
     String path, {
     Map<String, dynamic>? body,
     Uint8List? png,
+    Map<String, String>? query,
   }) async {
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 5)
       ..findProxy = (_) => 'DIRECT';
     try {
       final request = await client
-          .openUrl(method, Uri.http('127.0.0.1:8000', path))
+          .openUrl(method, Uri.http('127.0.0.1:8000', path, query))
           .timeout(const Duration(seconds: 10));
       request.followRedirects = false;
       if (_token != null) {
@@ -425,6 +430,131 @@ class LoopbackProfileClient
     return (result['events'] as List<dynamic>)
         .map((v) => (v as Map<String, dynamic>)['kind'] as String)
         .toList();
+  }
+
+  String _wellness(String profile) =>
+      '/local/profiles/${Uri.encodeComponent(profile)}/wellness';
+
+  @override
+  Future<Map<String, dynamic>> wellnessToday(String profile) =>
+      _request('GET', '${_wellness(profile)}/today');
+
+  @override
+  Future<List<Map<String, dynamic>>> wellnessHistory(
+    String profile, {
+    String? before,
+  }) async {
+    final result = await _request(
+      'GET',
+      _wellness(profile),
+      query: before == null ? null : {'before': before},
+    );
+    return (result['checkins'] as List<dynamic>).cast<Map<String, dynamic>>();
+  }
+
+  @override
+  Future<void> saveWellness(
+    String profile,
+    String energy,
+    String mood,
+    String sleep,
+  ) async {
+    await _request(
+      'PUT',
+      '${_wellness(profile)}/today',
+      body: {
+        'energy': energy,
+        'mood': mood,
+        'sleep': sleep,
+        'synthetic_only': true,
+        'consent': true,
+        'consent_version': 'synthetic-wellness-v1',
+      },
+    );
+  }
+
+  @override
+  Future<void> deleteWellness(String profile, String day) async {
+    await _request(
+      'DELETE',
+      '${_wellness(profile)}/${Uri.encodeComponent(day)}',
+    );
+  }
+
+  String _noticePath(String? profile, String? share) {
+    if (share == null) {
+      return '/local/profiles/${Uri.encodeComponent(profile!)}/notifications';
+    }
+    if (profile == null) {
+      return '/local/circle/shares/${Uri.encodeComponent(share)}/notifications';
+    }
+    return '/local/profiles/${Uri.encodeComponent(profile)}/circle/${Uri.encodeComponent(share)}/notifications';
+  }
+
+  @override
+  Future<Map<String, dynamic>?> notificationSettings(
+    String? profile,
+    String? share,
+  ) async {
+    final path = _noticePath(profile, share);
+    final result = await _request(
+      'GET',
+      share == null ? '$path/settings' : path,
+    );
+    return result['settings'] as Map<String, dynamic>?;
+  }
+
+  @override
+  Future<void> enableNotifications(
+    String? profile,
+    String? share,
+    String time,
+  ) async {
+    final path = _noticePath(profile, share);
+    if (share == null) {
+      await _request(
+        'PUT',
+        '$path/settings',
+        body: {
+          'summary_time_utc': time,
+          'consent': true,
+          'consent_version': 'synthetic-notifications-v1',
+        },
+      );
+    } else {
+      await _request(
+        'PUT',
+        path,
+        body: {
+          if (profile != null) 'time_utc': time,
+          'consent': true,
+          'consent_version': 'synthetic-circle-notifications-v1',
+        },
+      );
+    }
+  }
+
+  @override
+  Future<void> disableNotifications(String? profile, String? share) async {
+    final path = _noticePath(profile, share);
+    await _request('DELETE', share == null ? '$path/settings' : path);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> notificationEvents(String? profile) async {
+    final path = profile == null
+        ? '/local/circle/scheduled-notifications'
+        : _noticePath(profile, null);
+    final result = await _request('GET', path);
+    return (result['events'] as List<dynamic>).cast<Map<String, dynamic>>();
+  }
+
+  @override
+  Future<void> acknowledgeNotification(String? profile, String id) async {
+    final path = profile == null
+        ? '/local/circle/scheduled-notifications/ack'
+        : '${_noticePath(profile, null)}/ack';
+    await _request('POST', path, body: {'id': id});
   }
 
   String _reminders(String profile) =>

@@ -13,6 +13,13 @@ class VaultBoundaryTests(unittest.TestCase):
             path = Path(directory) / "foreign.db"
             with closing(sqlite3.connect(path)) as con, con:
                 con.execute("CREATE TABLE unrelated (value TEXT)")
+                con.execute("DROP TABLE IF EXISTS circle_notification_consent")
+                con.execute("DROP TABLE IF EXISTS circle_notification_schedules")
+                con.execute("DROP TABLE IF EXISTS notification_consent")
+                con.execute("DROP TABLE IF EXISTS notification_receipts")
+                con.execute("DROP TABLE IF EXISTS notification_preferences")
+                con.execute("DROP TABLE IF EXISTS wellness_checkins")
+                con.execute("DROP TABLE IF EXISTS wellness_consent")
                 con.execute("PRAGMA user_version=1")
             with self.assertRaises(ValueError):
                 ProfileVault(path)

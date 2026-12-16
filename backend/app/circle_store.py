@@ -60,6 +60,8 @@ class CircleStore:
                                      WHERE status IN ('pending','active') AND expires<=?""",
                                   (int(time()),)).fetchall()
             for row in expired:
+                from .circle_notifications import revoke_schedule
+                revoke_schedule(con, row["id"], row["owner"], row["recipient"])
                 con.execute("""UPDATE circle_shares SET status='expired', nonce=NULL,
                                ciphertext=NULL, key_hash=NULL WHERE id=?""", (row["id"],))
                 self._audit(con, row["owner"], row["recipient"], row["profile_id"], row["id"], "expired")
@@ -173,6 +175,8 @@ class CircleStore:
                 target = row["owner"] if row else None
             if not row or row["status"] not in ("pending", "active"):
                 raise Missing()
+            from .circle_notifications import revoke_schedule
+            revoke_schedule(con, share, row["owner"], row["recipient"])
             con.execute("""UPDATE circle_shares SET status=?, nonce=NULL, ciphertext=NULL, key_hash=NULL
                            WHERE id=?""", (action, share))
             self._audit(con, row["owner"], row["recipient"], row["profile_id"], share, action)

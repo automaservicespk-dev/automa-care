@@ -1,7 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'notification_client.dart';
+import 'notification_page.dart';
 import 'profile_client.dart';
 import 'reminder_client.dart';
+import 'wellness_client.dart';
+import 'wellness_page.dart';
 
 class ReminderPage extends StatefulWidget {
   const ReminderPage({super.key, required this.client, required this.profile});
@@ -103,7 +107,37 @@ class _ReminderPageState extends State<ReminderPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Synthetic reminders')),
+    appBar: AppBar(
+      title: const Text('Synthetic reminders'),
+      actions: [
+        if (widget.client is WellnessClient)
+          IconButton(
+            tooltip: 'Wellness summary',
+            icon: const Icon(Icons.insights),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => WellnessPage(
+                  client: widget.client as WellnessClient,
+                  profile: widget.profile,
+                ),
+              ),
+            ),
+          ),
+        if (widget.client is NotificationClient)
+          IconButton(
+            tooltip: 'Scheduled notices',
+            icon: const Icon(Icons.notifications_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => NotificationPage(
+                  client: widget.client as NotificationClient,
+                  profile: widget.profile,
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
     body: ListView(
       padding: const EdgeInsets.all(24),
       children: [

@@ -126,9 +126,16 @@ class AssistantTests(unittest.TestCase):
         with closing(sqlite3.connect(self.path)) as con, con:
             for table in ("reports", "report_consent", "ma_provider_usage", "appointments", "appointment_consent", "reminder_marks", "reminders", "reminder_consent", "circle_audit", "circle_events", "circle_shares", "ma_daily_usage", "ma_messages", "ma_threads", "ma_memories", "ma_consent_events"):
                 con.execute("DROP TABLE " + table)
+            con.execute("DROP TABLE IF EXISTS circle_notification_consent")
+            con.execute("DROP TABLE IF EXISTS circle_notification_schedules")
+            con.execute("DROP TABLE IF EXISTS notification_consent")
+            con.execute("DROP TABLE IF EXISTS notification_receipts")
+            con.execute("DROP TABLE IF EXISTS notification_preferences")
+            con.execute("DROP TABLE IF EXISTS wellness_checkins")
+            con.execute("DROP TABLE IF EXISTS wellness_consent")
             con.execute("PRAGMA user_version=1")
         upgraded = ProfileVault(self.path)
         token = upgraded.login("synthetic_one", "synthetic passphrase one")
         self.assertEqual(upgraded.list_profiles(token)[0]["label"], "synthetic_one")
         with closing(sqlite3.connect(self.path)) as con:
-            self.assertEqual(con.execute("PRAGMA user_version").fetchone()[0], 9)
+            self.assertEqual(con.execute("PRAGMA user_version").fetchone()[0], 11)

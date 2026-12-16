@@ -93,7 +93,7 @@ class ProfileVault:
             con.execute("BEGIN IMMEDIATE")
             version = con.execute("PRAGMA user_version").fetchone()[0]
             application = con.execute("PRAGMA application_id").fetchone()[0]
-            if version not in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9) or (version and application != 0x41434152):
+            if version not in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11) or (version and application != 0x41434152):
                 raise ValueError("Unsupported or unrecognized Care database")
             if version == 0:
                 if application != 0 or con.execute(
@@ -157,6 +157,16 @@ class ProfileVault:
             if version == 8:
                 from .inference_schema import INFERENCE_SCHEMA
                 for statement in INFERENCE_SCHEMA:
+                    con.execute(statement)
+                version = 9
+            if version == 9:
+                from .notification_schema import NOTIFICATION_SCHEMA
+                for statement in NOTIFICATION_SCHEMA:
+                    con.execute(statement)
+                version = 10
+            if version == 10:
+                from .wellness_schema import WELLNESS_SCHEMA
+                for statement in WELLNESS_SCHEMA:
                     con.execute(statement)
 
     def _derive_limited(self, password: str, salt: bytes) -> bytes:
@@ -287,6 +297,18 @@ class ProfileVault:
                 (session.owner, profile)).fetchall()
             reports = con.execute("""SELECT r.id FROM reports r JOIN profiles p ON p.id=r.profile_id
                 WHERE p.id=? AND p.owner=?""", (profile, session.owner)).fetchall()
+            from .notification_store import NotificationStore
+            from .circle_notifications import revoke_schedule
+            if con.execute("""SELECT 1 FROM notification_preferences n JOIN profiles p ON p.id=n.profile_id
+                              WHERE p.id=? AND p.owner=?""", (profile, session.owner)).fetchone():
+                NotificationStore.audit(con, session, profile, "revoke")
+            for share in shares:
+                revoke_schedule(con, share["id"], session.owner, share["recipient"])
+            from .wellness_store import WellnessStore
+            days = con.execute("""SELECT w.day FROM wellness_checkins w JOIN profiles p ON p.id=w.profile_id
+                                 WHERE p.id=? AND p.owner=?""", (profile, session.owner)).fetchall()
+            for day in days:
+                WellnessStore.audit(con, session.owner, profile, day["day"], "revoke")
             deleted = con.execute("DELETE FROM profiles WHERE id=? AND owner=?", (profile, session.owner))
             if deleted.rowcount != 1:
                 raise Missing("Profile not found")

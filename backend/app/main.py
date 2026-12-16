@@ -9,6 +9,9 @@ from .assistant_api import assistant_router
 from .circle_api import circle_router
 from .appointment_api import appointment_router
 from .reminder_api import reminder_router
+from .notification_api import notification_router
+from .wellness_api import wellness_router
+from .circle_notification_api import circle_notification_router
 from .profile_api import local_only, profile_router
 from .report_api import report_router
 from .report_ocr import TesseractOcr
@@ -59,6 +62,9 @@ def create_app(*, enable_demo: bool = False, store: DemoStore | None = None, vau
         api.include_router(assistant_router(vault), dependencies=[Depends(require("assistant")), Depends(require("knowledge"))])
         api.include_router(circle_router(vault), dependencies=[Depends(require("circle"))])
         api.include_router(reminder_router(vault), dependencies=[Depends(require("reminders"))])
+        api.include_router(notification_router(vault), dependencies=[Depends(require("reminders"))])
+        api.include_router(wellness_router(vault), dependencies=[Depends(require("reminders"))])
+        api.include_router(circle_notification_router(vault), dependencies=[Depends(require("circle"))])
         api.include_router(appointment_router(vault), dependencies=[Depends(require("health_map"))])
         if ocr is not None:
             api.include_router(report_router(vault, ocr), dependencies=[Depends(require("reports"))])
