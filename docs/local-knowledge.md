@@ -30,3 +30,5 @@ FTS5 was selected for its small local footprint and lack of additional model dep
 MA may include an unchanged bundled educational summary with its source title when at least two distinct, non-generic title or keyword terms match within the conversation topic. The matching citation is included with the message. Emergency responses skip this step. This conservative lexical gate is not clinical validation and can omit useful material.
 
 Locally ingested entries can be inspected with the ingestion CLI. They are excluded from MA answers until a reviewed change explicitly adds them to the bundled collection. An author attestation alone does not approve clinical content.
+
+Before grounding an answer, the application checks that the supplied evidence exactly matches the bundled reference, including its URL, revision, summary and hash. Altered evidence is rejected. This integrity check does not establish clinical accuracy. The regression test covers altered fields and cross-topic use.

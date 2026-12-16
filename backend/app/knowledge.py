@@ -151,6 +151,10 @@ class KnowledgeIndex:
             ref = self._references.get(match.get("id"))
             if not ref or ref not in REFERENCES or ref.topic != topic:
                 continue
+            # Accept only the exact evidence produced by this index. A caller may
+            # otherwise pair a valid ID with a different URL or revision.
+            if match != evidence(ref):
+                continue
             keywords = set(re.findall(r"[a-z0-9]+", (ref.title + " " + ref.keywords).lower())) - STOP - generic
             if len(words & keywords) >= 2:
                 return evidence(ref)

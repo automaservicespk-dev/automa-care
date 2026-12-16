@@ -41,3 +41,21 @@ class KnowledgeTests(unittest.TestCase):
             urgent = store.reply(token, profile, thread, "Synthetic: appointment chest pain")
             self.assertNotIn("references", urgent[1])
             self.assertIn("emergency services now", urgent[1]["text"])
+
+    def test_grounding_rejects_modified_evidence(self):
+        index = KnowledgeIndex()
+        self.addCleanup(index.close)
+        matches = index.answer_matches("appointment interpreter", "visit_prep")
+        self.assertEqual(len(matches), 1)
+        valid = index.grounded_summary("appointment interpreter", "visit_prep", matches)
+        self.assertEqual(valid["id"], "visit-prep")
+        for field, value in (("url", "https://example.com/"),
+                             ("summary", "Unreviewed advice"),
+                             ("revision", "changed"),
+                             ("evidence_sha256", "0" * 64)):
+            with self.subTest(field=field):
+                altered = [{**matches[0], field: value}]
+                self.assertIsNone(index.grounded_summary(
+                    "appointment interpreter", "visit_prep", altered))
+        self.assertIsNone(index.grounded_summary(
+            "appointment interpreter", "general", matches))
