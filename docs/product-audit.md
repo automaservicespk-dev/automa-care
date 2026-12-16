@@ -15,7 +15,7 @@ This audit concerns the local synthetic development branch. Automated API tests 
 | Health Map | Partially implemented | Appointment notes and manual city search of a small public directory work locally. Availability, booking, routing and GPS are unverified or absent. |
 | Device integrations | Not implemented | Real monitoring requires separate safety, privacy and authorization review. |
 | Subscriptions | Partially implemented | Server-side free-first entitlement checks exist. Checkout and billing are disabled. |
-| Mobile interface | Implemented but unverified | Dart analysis runs locally. Flutter widget tests and APK execution require an approved build environment. |
+| Mobile interface | Implemented but unverified | Dart analysis runs locally. Flutter analysis, 17 automated tests and the debug APK build passed in CI. Physical execution remains unverified. |
 | Clinical recommendations and prescribing | Blocked by authorization or clinical requirements | Disabled. Independent clinical and regulatory review required. |
 | Production operation | Blocked by authorization or clinical requirements | Production security, identity, retention, deployment and clinical review remain outstanding. |
 
@@ -24,3 +24,5 @@ No feature is classified fully functional and verified for production or physica
 ## Latest review
 
 The Android bridge compiles with offline Gradle and Flutter compilation excluded. Physical delivery and cancellation remain unverified. A local inference evaluation command is prepared and tested with mocks. It has not run against a model. See [inference and build review](inference-and-build-review.md) for current hardware, provider and CI restrictions.
+
+The complete Flutter CI job and Python job passed in [run 49848894388](https://github.com/automaservicespk-dev/automa-care/actions/runs/49848894388) at `4c6dc06`. See [review evidence](review-evidence.md) for artifact hashes and limitations. No physical device was connected.

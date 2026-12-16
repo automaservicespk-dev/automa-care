@@ -10,4 +10,10 @@ The Dart HTTP integration test runs the actual client against a disposable local
 
 Known risks remain. Emergency keyword detection is incomplete. Local inference can hold a SQLite write transaction for up to the socket timeout. Android cancellation is best effort when signing out or revoking a profile, and changes made outside the app cannot immediately cancel device alarms. Independent security and clinical review remain necessary.
 
-CI run 49846989142 passed Python. Flutter stopped during action resolution because the upload-artifact pin did not exist. The pin now points to the verified [v4.6.2 release commit](https://github.com/actions/upload-artifact/commit/ea165f8d65b6e75b540449e92b4886f43607fa02). The next run must verify Flutter tests and APK creation.
+CI run 49846989142 passed Python. Flutter stopped during action resolution because the upload-artifact pin did not exist. The pin now points to the verified [v4.6.2 release commit](https://github.com/actions/upload-artifact/commit/ea165f8d65b6e75b540449e92b4886f43607fa02). The corrected run is documented below.
+
+## Verified build on 16 December 2026
+
+[CI run 49848894388](https://github.com/automaservicespk-dev/automa-care/actions/runs/49848894388) passed for `4c6dc06`. The Python job ran 77 tests. Flutter analysis and 17 widget/unit tests passed, and the debug APK built successfully. The private artifact `automa-care-debug-apk` was downloaded and its ZIP SHA-256 matched GitHub's digest `5f1fc88bab00f226492a5386552e21693fd4cc106e7a88c1b03c7ada8bec3ba6`. The extracted APK SHA-256 is `33d4eead83010562cb02d8794eee0f80e757592677f3c089a8078157e88945fa`.
+
+The artifact expires on 23 December. No Android device was attached when `adb devices -l` ran. Background delivery, cancellation, reboot behavior and physical end-to-end use remain unverified. The CI run does not test real model inference.
