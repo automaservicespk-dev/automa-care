@@ -56,3 +56,7 @@ Health Map supports authenticated offline searches of fictional facilities with 
 ## Facility discovery verification
 
 Health Map supports authenticated offline searches of fictional facilities with transient coordinates. Tests cover distance, filtering, consent and isolation. Real directory data and device location remain disabled. See [facility search](facility-search.md).
+
+## Public directory and Android notices
+
+[Public directory](integration-research.md) adds manual city searches of a small source-linked Punjab facility list. Results do not establish current availability. [Android notices](android-notices.md) add opt-in one-time generic local alarms. Kotlin compilation succeeded offline with Flutter compilation excluded. Device delivery remains unverified. See the [product audit](product-audit.md) for feature classifications and outstanding work.

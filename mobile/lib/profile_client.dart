@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -6,6 +7,7 @@ import 'assistant_client.dart';
 import 'circle_client.dart';
 import 'health_context_client.dart';
 import 'health_map_client.dart';
+import 'local_notice_bridge.dart';
 import 'facility_page.dart';
 import 'notification_client.dart';
 import 'plan_client.dart';
@@ -153,11 +155,13 @@ class LoopbackProfileClient
 
   @override
   Future<void> revoke(String id) async {
+    await LocalNoticeBridge.clearBestEffort();
     await _request('DELETE', '/local/profiles/${Uri.encodeComponent(id)}');
   }
 
   @override
   Future<void> logout() async {
+    await LocalNoticeBridge.clearBestEffort();
     try {
       if (_token != null) await _request('DELETE', '/local/sessions/current');
     } finally {
@@ -587,6 +591,7 @@ class LoopbackProfileClient
 
   @override
   Future<void> markReminder(String profile, String id, String status) async {
+    await LocalNoticeBridge.cancel(id).catchError((Object _) {});
     await _request(
       'PUT',
       '${_reminders(profile)}/${Uri.encodeComponent(id)}/today',
@@ -596,6 +601,7 @@ class LoopbackProfileClient
 
   @override
   Future<void> deleteReminder(String profile, String id) async {
+    await LocalNoticeBridge.cancel(id).catchError((Object _) {});
     await _request(
       'DELETE',
       '${_reminders(profile)}/${Uri.encodeComponent(id)}',
@@ -603,22 +609,11 @@ class LoopbackProfileClient
   }
 
   @override
-  Future<List<Map<String, dynamic>>> searchFacilities(
-    String profile,
-    double latitude,
-    double longitude,
-    double radius,
-  ) async {
+  Future<List<Map<String, dynamic>>> searchPublicFacilities(String city) async {
     final result = await _request(
       'POST',
-      '${_mapBase(profile)}/facility-search',
-      body: {
-        'latitude': latitude,
-        'longitude': longitude,
-        'radius_km': radius,
-        'consent': true,
-        'synthetic_only': true,
-      },
+      '/local/public-facilities',
+      body: {'city': city, 'location_consent': true},
     );
     return (result['facilities'] as List<dynamic>).cast<Map<String, dynamic>>();
   }
@@ -681,5 +676,8 @@ class LoopbackProfileClient
   }
 
   @override
-  void forget() => _token = null;
+  void forget() {
+    _token = null;
+    unawaited(LocalNoticeBridge.clear().catchError((Object _) {}));
+  }
 }

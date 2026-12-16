@@ -119,13 +119,11 @@ class _HealthMapPageState extends State<HealthMapPage> {
           FilledButton(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) => FacilityPage(
-                  client: widget.client as FacilityClient,
-                  profile: widget.profile,
-                ),
+                builder: (_) =>
+                    FacilityPage(client: widget.client as FacilityClient),
               ),
             ),
-            child: const Text('Search fictional facilities'),
+            child: const Text('Search public facility directory'),
           ),
         const Text(
           'Synthetic timeline in UTC. Appointment notes do not book a visit. Device monitoring is disabled.',

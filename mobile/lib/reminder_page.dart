@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'local_notice_bridge.dart';
 import 'notification_client.dart';
 import 'notification_page.dart';
 import 'profile_client.dart';
@@ -82,6 +83,53 @@ class _ReminderPageState extends State<ReminderPage> {
     );
   }
 
+  Future<void> _schedule(CareReminder item) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Schedule a generic Android notice?'),
+        content: const Text(
+          'One notice at the next matching UTC time. It may be delayed by Android. No health details appear on the lock screen.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      final ok = await LocalNoticeBridge.schedule(
+        item.id,
+        LocalNoticeBridge.nextUtcTime(item.timeUtc, DateTime.now()),
+      );
+      if (mounted) {
+        setState(
+          () => _error = ok
+              ? 'One generic notice scheduled.'
+              : 'Android notification permission unavailable.',
+        );
+      }
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Android scheduling unavailable.');
+    }
+  }
+
+  Future<void> _cancelNotice(String id) async {
+    try {
+      await LocalNoticeBridge.cancel(id);
+      if (mounted) setState(() => _error = 'Local notice cancelled.');
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Could not cancel local notice.');
+    }
+  }
+
   Future<void> _delete(String id) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -142,7 +190,7 @@ class _ReminderPageState extends State<ReminderPage> {
       padding: const EdgeInsets.all(24),
       children: [
         const Text(
-          'Manual local check-ins only. No background alerts or medication advice. Times are UTC.',
+          'Local check-ins and optional one-time Android notices. Times are UTC. No medication advice.',
         ),
         if (_error != null) Text(_error!),
         if (_day != null) ...[
@@ -190,6 +238,14 @@ class _ReminderPageState extends State<ReminderPage> {
                                 ),
                           child: const Text('Mark skipped'),
                         ),
+                      TextButton(
+                        onPressed: _busy ? null : () => _schedule(item),
+                        child: const Text('Schedule one Android notice'),
+                      ),
+                      TextButton(
+                        onPressed: _busy ? null : () => _cancelNotice(item.id),
+                        child: const Text('Cancel Android notice'),
+                      ),
                       TextButton(
                         onPressed: _busy ? null : () => _delete(item.id),
                         child: const Text('Delete'),
