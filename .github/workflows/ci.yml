@@ -27,7 +27,7 @@ jobs:
       - run: cd mobile && flutter analyze --no-pub
       - run: cd mobile && flutter test --no-pub
       - run: cd mobile && flutter build apk --debug --no-pub
-      - uses: actions/upload-artifact@cf430e030ddbb5b8fbcfbcf465062f2f3646cd9
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: automa-care-debug-apk
           path: mobile/build/app/outputs/flutter-apk/app-debug.apk
