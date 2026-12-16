@@ -45,6 +45,15 @@ def contextual_response(base, topic, memories):
     if topic in guidance:
         result += " " + guidance[topic]
     structured = next((m for m in memories if m.get("kind") == "health_context"), None)
+    # Mention only the existence of relevant self-reported lists. Never infer
+    # diagnoses, interactions or treatment from their contents.
+    if structured and topic == "medication_questions" and structured.get("medications"):
+        result += " Your saved context includes a medicine list. Consider reviewing it with your pharmacist."
+    if structured and topic == "visit_prep":
+        if structured.get("conditions"):
+            result += " You can review your saved condition notes with your care team."
+        if structured.get("allergies"):
+            result += " You can bring your saved allergy notes to the visit."
     if structured and structured.get("communication_style") == "step_by_step":
         result += " Start by writing down one question, then add any others."
     if structured and "interpreter" in structured.get("support_needs", []):

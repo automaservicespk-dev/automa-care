@@ -70,7 +70,11 @@ void main() {
     await tester.tap(find.text('Scan synthetic example'));
     await tester.pumpAndSettle();
     final save = find.text('Save reviewed report');
-    await tester.ensureVisible(save);
+    await tester.scrollUntilVisible(
+      save,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(
       tester
           .widget<FilledButton>(
@@ -82,9 +86,17 @@ void main() {
     final consent = find.text(
       'I verified these synthetic fields and consent to encrypted local storage',
     );
-    await tester.ensureVisible(consent);
+    await tester.scrollUntilVisible(
+      consent,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(consent);
-    await tester.ensureVisible(save);
+    await tester.scrollUntilVisible(
+      save,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(save);
     await tester.pumpAndSettle();
     expect(client.saves, 1);

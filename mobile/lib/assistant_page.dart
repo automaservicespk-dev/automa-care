@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'assistant_client.dart';
+import 'health_context_client.dart';
+import 'health_context_page.dart';
 import 'profile_client.dart';
 
 class AssistantPage extends StatefulWidget {
@@ -182,7 +184,29 @@ class _AssistantPageState extends State<AssistantPage> {
   Widget build(BuildContext context) {
     final enabled = !_busy && !_expired;
     return Scaffold(
-      appBar: AppBar(title: const Text('MA · synthetic workspace')),
+      appBar: AppBar(
+        title: const Text('MA · synthetic workspace'),
+        actions: [
+          if (widget.client is HealthContextClient)
+            IconButton(
+              tooltip: 'Manage health context',
+              icon: const Icon(Icons.health_and_safety_outlined),
+              onPressed: enabled
+                  ? () async {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => HealthContextPage(
+                            client: widget.client as HealthContextClient,
+                            profile: profile,
+                          ),
+                        ),
+                      );
+                      if (mounted) await _run(_refresh);
+                    }
+                  : null,
+            ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [

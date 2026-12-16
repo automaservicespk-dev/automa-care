@@ -50,6 +50,16 @@ class HealthContextTests(unittest.TestCase):
                     answer = (await client.post(url, headers=owner, json=message)).json()["messages"][1]
                     self.assertIn("interpreter", answer["text"])
                     self.assertNotIn("synthetic_condition", answer["text"])
+                    self.assertIn("condition notes", answer["text"])
+                    medicine_thread = (await client.post(base + "/threads", headers=owner, json={
+                        "title": "synthetic_medicines", "topic": "medication_questions", "synthetic_only": True,
+                        "consent": True, "consent_version": "synthetic-thread-v1"})).json()["id"]
+                    medicine_answer = (await client.post(base + f"/threads/{medicine_thread}/messages",
+                        headers=owner, json={"text": "Synthetic: prepare pharmacist questions",
+                                             "synthetic_only": True})).json()["messages"][1]["text"]
+                    self.assertIn("medicine list", medicine_answer)
+                    self.assertNotIn("synthetic_medicine", medicine_answer)
+                    self.assertNotIn("condition notes", medicine_answer)
                     urgent = (await client.post(url, headers=owner, json={
                         "text": "Synthetic: cannot breathe", "synthetic_only": True})).json()["messages"][1]
                     self.assertNotIn("context_ids", urgent)

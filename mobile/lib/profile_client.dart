@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'assistant_client.dart';
 import 'circle_client.dart';
+import 'health_context_client.dart';
 import 'health_map_client.dart';
 import 'plan_client.dart';
 import 'report_client.dart';
@@ -44,6 +45,7 @@ class LoopbackProfileClient
         AssistantClient,
         ReportClient,
         ReportHistoryClient,
+        HealthContextClient,
         CircleClient,
         ReminderClient,
         HealthMapClient,
@@ -250,6 +252,33 @@ class LoopbackProfileClient
       '${_maPath(profile)}/memories/${Uri.encodeComponent(id)}',
     );
   }
+
+  @override
+  Future<Map<String, dynamic>?> healthContext(String profile) async {
+    final result = await _request('GET', '${_maPath(profile)}/health-context');
+    return result['health_context'] as Map<String, dynamic>?;
+  }
+
+  @override
+  Future<void> createHealthContext(
+    String profile,
+    Map<String, dynamic> fields,
+  ) async {
+    await _request(
+      'POST',
+      '${_maPath(profile)}/health-context',
+      body: {
+        ...fields,
+        'synthetic_only': true,
+        'consent': true,
+        'consent_version': 'synthetic-health-context-v1',
+      },
+    );
+  }
+
+  @override
+  Future<void> deleteHealthContext(String profile, String id) =>
+      deleteMemory(profile, id);
 
   String _reports(String profile) =>
       '/local/profiles/${Uri.encodeComponent(profile)}/reports';
