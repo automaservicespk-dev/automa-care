@@ -64,9 +64,13 @@ void main() {
         ),
       ),
     );
-    await tester.tap(
-      find.text('I consent to processing this synthetic example'),
+    final initialConsent = find.text(
+      'I consent to processing this synthetic example',
     );
+    await tester.ensureVisible(initialConsent);
+    await tester.tap(initialConsent);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Scan synthetic example'));
     await tester.tap(find.text('Scan synthetic example'));
     await tester.pumpAndSettle();
     final save = find.text('Save reviewed report');
@@ -91,7 +95,9 @@ void main() {
       300,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(consent);
     await tester.tap(consent);
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       save,
       300,

@@ -49,7 +49,9 @@ void main() {
           .onPressed,
       isNull,
     );
+    await tester.ensureVisible(consent);
     await tester.tap(consent);
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       save,
       300,
