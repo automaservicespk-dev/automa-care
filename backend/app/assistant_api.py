@@ -6,6 +6,8 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import StrictBool, field_validator
 
 from .assistant_store import AssistantStore, QuotaExceeded
+from .health_context_api import HealthContextCreate
+from .ma_context import HealthContextStore
 from .profile_api import StrictModel, local_only
 from .profile_vault import Busy, Conflict, InvalidLogin, Missing, ProfileVault
 
@@ -66,6 +68,7 @@ class MemoryCreate(TextInput, ConsentInput):
 
 def assistant_router(vault: ProfileVault) -> APIRouter:
     store = AssistantStore(vault)
+    health_context = HealthContextStore(store)
     router = APIRouter(prefix="/local/profiles/{profile}/ma", dependencies=[Depends(local_only)],
                        tags=["local synthetic MA"])
     bearer = HTTPBearer(auto_error=False)
@@ -113,6 +116,15 @@ def assistant_router(vault: ProfileVault) -> APIRouter:
     def delete_thread(profile: str, thread: str, session: str = Depends(token)):
         call(store.delete_thread, session, profile, thread)
         return Response(status_code=204)
+
+    @router.post("/health-context", status_code=201)
+    def create_health_context(profile: str, data: HealthContextCreate, session: str = Depends(token)):
+        payload = data.model_dump(exclude={"synthetic_only", "consent", "consent_version"})
+        return call(health_context.create, session, profile, payload)
+
+    @router.get("/health-context")
+    def read_health_context(profile: str, session: str = Depends(token)):
+        return {"health_context": call(health_context.get, session, profile)}
 
     @router.post("/memories", status_code=201)
     def add_memory(profile: str, data: MemoryCreate, session: str = Depends(token)):

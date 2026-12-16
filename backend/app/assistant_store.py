@@ -8,7 +8,9 @@ from uuid import uuid4
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from .knowledge import KnowledgeIndex
-from .providers import ProviderSettings, possible_emergency
+from .ma_context import contextual_response, CONTEXT_VERSION
+from .providers import LocalTemplateProvider, ProviderSettings, possible_emergency
+from .provider_router import ProviderCapacity
 from .profile_vault import Conflict, Missing, ProfileVault, subkey, timestamp
 
 
@@ -105,15 +107,30 @@ class AssistantStore:
             count = con.execute("SELECT count(*) FROM ma_messages WHERE thread_id=?", (thread,)).fetchone()[0]
             if count >= 100:
                 raise Conflict("Message limit reached")
-            day = utc_day()
-            usage = con.execute("SELECT calls FROM ma_daily_usage WHERE profile_id=? AND day=?",
-                                (profile, day)).fetchone()
-            if usage and usage[0] >= self.settings.daily_limit:
-                raise QuotaExceeded()
-            con.execute("""INSERT INTO ma_daily_usage VALUES (?, ?, 1)
-                           ON CONFLICT(profile_id, day) DO UPDATE SET calls=calls+1""", (profile, day))
-            response = self.settings.provider.respond(text)
+            if possible_emergency(text):
+                # Safety wording remains available when local response quotas are exhausted.
+                response = LocalTemplateProvider().respond(text)
+            else:
+                day = utc_day()
+                usage = con.execute("SELECT calls FROM ma_daily_usage WHERE profile_id=? AND day=?",
+                                    (profile, day)).fetchone()
+                if usage and usage[0] >= self.settings.daily_limit:
+                    raise QuotaExceeded()
+                con.execute("""INSERT INTO ma_daily_usage VALUES (?, ?, 1)
+                               ON CONFLICT(profile_id, day) DO UPDATE SET calls=calls+1""", (profile, day))
+                provider_rows = con.execute("SELECT provider, calls FROM ma_provider_usage WHERE profile_id=? AND day=?",
+                                            (profile, day)).fetchall()
+                try:
+                    provider, response = self.settings.router().respond(text, {r["provider"]: r["calls"] for r in provider_rows})
+                except ProviderCapacity:
+                    raise QuotaExceeded() from None
+                con.execute("""INSERT INTO ma_provider_usage VALUES (?, ?, ?, 1)
+                               ON CONFLICT(profile_id, day, provider) DO UPDATE SET calls=calls+1""",
+                            (profile, day, provider))
             topic = self._open(session, profile, "thread", thread_row)["topic"]
+            memories = self._context_rows(con, session, profile, topic) if not possible_emergency(text) else []
+            if not possible_emergency(text):
+                response = contextual_response(response, topic, memories)
             references = [] if possible_emergency(text) else self.knowledge.search(text, topic)
             for offset, (role, content) in enumerate((("user", text), ("assistant", response))):
                 item = str(uuid4())
@@ -121,6 +138,8 @@ class AssistantStore:
                 payload = {"text": content}
                 if role == "assistant" and references:
                     payload["references"] = references
+                if role == "assistant" and memories:
+                    payload["context_ids"] = [m["id"] for m in memories]
                 nonce, ciphertext = self._seal(session, profile, kind, item, payload)
                 con.execute("INSERT INTO ma_messages VALUES (?, ?, ?, ?, ?, ?)",
                             (item, thread, count + offset, role, nonce, ciphertext))
@@ -133,8 +152,11 @@ class AssistantStore:
             self._scope(con, token, profile)
             row = con.execute("SELECT calls FROM ma_daily_usage WHERE profile_id=? AND day=?",
                               (profile, day)).fetchone()
+            providers = con.execute("SELECT provider, calls FROM ma_provider_usage WHERE profile_id=? AND day=?",
+                                    (profile, day)).fetchall()
         return {"day": day, "used": row[0] if row else 0, "limit": self.settings.daily_limit,
-                "provider": self.settings.provider.name}
+                "provider": self.settings.provider.name, "provider_usage": {r["provider"]: r["calls"] for r in providers},
+                "provider_limits": {"local-template": self.settings.template_limit, "local-brief": self.settings.brief_limit}}
 
     def delete_thread(self, token, profile, thread):
         with closing(self.vault._connect()) as con, con:
@@ -167,20 +189,30 @@ class AssistantStore:
                        "created_at": row["created_at"]} for row in rows]
             return [item for item in result if topic is None or item["topic"] == topic]
 
+    def _context_rows(self, con, session, profile, topic):
+        rows = con.execute("SELECT * FROM ma_memories WHERE profile_id=? ORDER BY created_at, id",
+                           (profile,)).fetchall()
+        items = [{"id": row["id"], **self._open(session, profile, "memory", row),
+                  "created_at": row["created_at"]} for row in rows]
+        return [m for m in items if m.get("kind") == "health_context" or m["topic"] == topic]
+
     def context(self, token, profile, thread):
-        with closing(self.vault._connect()) as con:
+        with closing(self.vault._connect()) as con, con:
+            con.execute("BEGIN")
             session = self._scope(con, token, profile)
             topic = self._open(session, profile, "thread", self._thread(con, profile, thread))["topic"]
-        return self.memories(token, profile, topic)
+            return self._context_rows(con, session, profile, topic)
 
     def delete_memory(self, token, profile, item):
         with closing(self.vault._connect()) as con, con:
             con.execute("BEGIN IMMEDIATE")
             session = self._scope(con, token, profile)
+            row = con.execute("SELECT * FROM ma_memories WHERE id=? AND profile_id=?", (item, profile)).fetchone()
+            version = CONTEXT_VERSION if row and self._open(session, profile, "memory", row).get("kind") == "health_context" else "synthetic-memory-v1"
             deleted = con.execute("DELETE FROM ma_memories WHERE id=? AND profile_id=?", (item, profile))
             if deleted.rowcount != 1:
                 raise Missing("Memory not found")
-            self._event(con, session.owner, profile, item, "memory", "revoke", "synthetic-memory-v1")
+            self._event(con, session.owner, profile, item, "memory", "revoke", version)
 
     def events(self, token, profile):
         with closing(self.vault._connect()) as con:

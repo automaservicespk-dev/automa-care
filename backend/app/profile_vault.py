@@ -93,7 +93,7 @@ class ProfileVault:
             con.execute("BEGIN IMMEDIATE")
             version = con.execute("PRAGMA user_version").fetchone()[0]
             application = con.execute("PRAGMA application_id").fetchone()[0]
-            if version not in (0, 1, 2, 3, 4, 5, 6) or (version and application != 0x41434152):
+            if version not in (0, 1, 2, 3, 4, 5, 6, 7) or (version and application != 0x41434152):
                 raise ValueError("Unsupported or unrecognized Care database")
             if version == 0:
                 if application != 0 or con.execute(
@@ -141,6 +141,11 @@ class ProfileVault:
             if version == 5:
                 from .appointment_schema import APPOINTMENT_SCHEMA
                 for statement in APPOINTMENT_SCHEMA:
+                    con.execute(statement)
+                version = 6
+            if version == 6:
+                from .provider_schema import PROVIDER_SCHEMA
+                for statement in PROVIDER_SCHEMA:
                     con.execute(statement)
 
     def _derive_limited(self, password: str, salt: bytes) -> bytes:
@@ -264,9 +269,17 @@ class ProfileVault:
                 "SELECT 1 FROM profiles WHERE id=? AND owner=?", (profile, session.owner)).fetchone() else []
             appointments = con.execute("""SELECT a.id FROM appointments a JOIN profiles p ON p.id=a.profile_id
                                           WHERE p.id=? AND p.owner=?""", (profile, session.owner)).fetchall()
+            ma_grants = con.execute("""SELECT e.item_id, e.kind, e.version FROM ma_consent_events e
+                WHERE e.owner=? AND e.profile_id=? AND e.action='grant' AND
+                ((e.kind='thread' AND EXISTS (SELECT 1 FROM ma_threads t WHERE t.id=e.item_id AND t.profile_id=e.profile_id))
+                 OR (e.kind='memory' AND EXISTS (SELECT 1 FROM ma_memories m WHERE m.id=e.item_id AND m.profile_id=e.profile_id)))""",
+                (session.owner, profile)).fetchall()
             deleted = con.execute("DELETE FROM profiles WHERE id=? AND owner=?", (profile, session.owner))
             if deleted.rowcount != 1:
                 raise Missing("Profile not found")
+            for grant in ma_grants:
+                con.execute("INSERT INTO ma_consent_events VALUES (?, ?, ?, ?, ?, 'revoke', ?, ?)",
+                            (str(uuid4()), session.owner, profile, grant["item_id"], grant["kind"], grant["version"], timestamp()))
             for appointment in appointments:
                 con.execute("INSERT INTO appointment_consent VALUES (?, ?, ?, ?, 'revoke', 'synthetic-appointment-v1', ?)",
                             (str(uuid4()), session.owner, profile, appointment["id"], timestamp()))

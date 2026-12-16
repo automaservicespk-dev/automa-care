@@ -7,7 +7,7 @@ Care is separate from HQ. This is a development prototype, not a clinical servic
 | Area | Status | Evidence / limit |
 | --- | --- | --- |
 | API health, safety and plan display | Implemented | API routes and tests; checkout is disabled |
-| Provider architecture | Local prototype | [Local template and persistent limits](local-providers.md) tested. No model inference or external adapters. |
+| Provider architecture | Local prototype | [Two local adapters and persistent 80% routing](local-context-routing.md) tested. No model inference or external adapters. |
 | Synthetic workspace | Prototype | Opt-in local API, isolated expiring sessions and fixed event types; memory only |
 | Mobile timeline | Prototype | Debug-only loopback client and widget tests; requires local server and device testing |
 | Profiles and consent | Local prototype | Encrypted synthetic profiles, account sessions, consent and isolation tested locally. Debug mobile workflow and Dart HTTP lifecycle tested. Production identity and device verification remain missing. |
@@ -18,7 +18,7 @@ Care is separate from HQ. This is a development prototype, not a clinical servic
 | Health Map and appointments | Local prototype | [Synthetic appointment notes and timeline](local-health-map.md). No external booking or device integration. |
 | Directory and transport | Missing | No service integrations |
 | Subscriptions | Local architecture | [Server-side entitlements](local-plans.md), Free by default. Proposed benefits and checkout disabled. |
-| MA and Health Engine | Local prototype | Encrypted separate conversations, topic-scoped explicit memory and fixed safety responses tested. Health Engine and clinical reasoning remain disabled. |
+| MA and Health Engine | Local prototype | Encrypted conversations, topic notes, consented structured cross-topic context and fixed contextual safety responses tested. Health Engine and clinical reasoning remain disabled. |
 | Production data and security | Missing | Requires independent access, retention, encryption, backup and clinical review |
 
 ## Dependency order
