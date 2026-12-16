@@ -61,6 +61,10 @@ class TextInput(SyntheticInput):
         return value
 
 
+class MessageInput(TextInput):
+    use_reviewed_reports: StrictBool = False
+
+
 class MemoryCreate(TextInput, ConsentInput):
     topic: Topic
     consent_version: Literal["synthetic-memory-v1"]
@@ -105,8 +109,8 @@ def assistant_router(vault: ProfileVault) -> APIRouter:
         return {"messages": call(store.messages, session, profile, thread)}
 
     @router.post("/threads/{thread}/messages", status_code=201)
-    def reply(profile: str, thread: str, data: TextInput, session: str = Depends(token)):
-        return {"messages": call(store.reply, session, profile, thread, data.text)}
+    def reply(profile: str, thread: str, data: MessageInput, session: str = Depends(token)):
+        return {"messages": call(store.reply, session, profile, thread, data.text, data.use_reviewed_reports)}
 
     @router.get("/threads/{thread}/context")
     def context(profile: str, thread: str, session: str = Depends(token)):

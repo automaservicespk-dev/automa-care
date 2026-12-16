@@ -43,3 +43,6 @@ resources and needs separate clinical and security validation.
 ## Mobile controls
 
 Open the health-context action in the debug MA workspace to review, create or revoke the synthetic context. The assistant can suggest reviewing saved medicine, condition or allergy lists with the care team when the conversation topic matches. It does not interpret the entries or infer treatment. The lists are local and encrypted. Mobile widget execution requires an approved Flutter build environment.
+
+The optional [local inference adapter](local-inference.md) extends routing to
+trusted loopback model servers. Default routing remains deterministic.

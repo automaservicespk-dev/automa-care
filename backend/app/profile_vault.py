@@ -93,7 +93,7 @@ class ProfileVault:
             con.execute("BEGIN IMMEDIATE")
             version = con.execute("PRAGMA user_version").fetchone()[0]
             application = con.execute("PRAGMA application_id").fetchone()[0]
-            if version not in (0, 1, 2, 3, 4, 5, 6, 7, 8) or (version and application != 0x41434152):
+            if version not in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9) or (version and application != 0x41434152):
                 raise ValueError("Unsupported or unrecognized Care database")
             if version == 0:
                 if application != 0 or con.execute(
@@ -152,6 +152,11 @@ class ProfileVault:
             if version == 7:
                 from .report_schema import REPORT_SCHEMA
                 for statement in REPORT_SCHEMA:
+                    con.execute(statement)
+                version = 8
+            if version == 8:
+                from .inference_schema import INFERENCE_SCHEMA
+                for statement in INFERENCE_SCHEMA:
                     con.execute(statement)
 
     def _derive_limited(self, password: str, salt: bytes) -> bytes:

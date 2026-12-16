@@ -43,6 +43,7 @@ class LoopbackProfileClient
     implements
         ProfileClient,
         AssistantClient,
+        ReportAwareAssistantClient,
         ReportClient,
         ReportHistoryClient,
         HealthContextClient,
@@ -200,6 +201,23 @@ class LoopbackProfileClient
       'POST',
       '${_maPath(profile)}/threads/${Uri.encodeComponent(thread)}/messages',
       body: {'text': text, 'synthetic_only': true},
+    );
+  }
+
+  @override
+  Future<void> sendWithReviewedReports(
+    String profile,
+    String thread,
+    String text,
+  ) async {
+    await _request(
+      'POST',
+      '${_maPath(profile)}/threads/${Uri.encodeComponent(thread)}/messages',
+      body: {
+        'text': text,
+        'synthetic_only': true,
+        'use_reviewed_reports': true,
+      },
     );
   }
 

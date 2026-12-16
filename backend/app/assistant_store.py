@@ -98,8 +98,9 @@ class AssistantStore:
     def _message_kind(thread, sequence, role):
         return f"message:{thread}:{sequence}:{role}"
 
-    def reply(self, token, profile, thread, text):
+    def reply(self, token, profile, thread, text, use_reviewed_reports=False):
         result = []
+        emergency = possible_emergency(text)
         with closing(self.vault._connect()) as con, con:
             con.execute("BEGIN IMMEDIATE")
             session = self._scope(con, token, profile)
@@ -107,8 +108,13 @@ class AssistantStore:
             count = con.execute("SELECT count(*) FROM ma_messages WHERE thread_id=?", (thread,)).fetchone()[0]
             if count >= 100:
                 raise Conflict("Message limit reached")
-            if possible_emergency(text):
-                # Safety wording remains available when local response quotas are exhausted.
+            topic = self._open(session, profile, "thread", thread_row)["topic"]
+            memories = [] if emergency else self._context_rows(con, session, profile, topic)
+            references = [] if emergency else self.knowledge.answer_matches(text, topic)
+            report_available = bool(not emergency and use_reviewed_reports and con.execute(
+                "SELECT 1 FROM reports WHERE profile_id=? LIMIT 1", (profile,)).fetchone())
+            structured = next((m for m in memories if m.get("kind") == "health_context"), {})
+            if emergency:
                 response = LocalTemplateProvider().respond(text)
             else:
                 day = utc_day()
@@ -118,21 +124,22 @@ class AssistantStore:
                     raise QuotaExceeded()
                 con.execute("""INSERT INTO ma_daily_usage VALUES (?, ?, 1)
                                ON CONFLICT(profile_id, day) DO UPDATE SET calls=calls+1""", (profile, day))
-                provider_rows = con.execute("SELECT provider, calls FROM ma_provider_usage WHERE profile_id=? AND day=?",
-                                            (profile, day)).fetchall()
+                rows = con.execute("SELECT provider, calls FROM ma_provider_usage WHERE profile_id=? AND day=?",
+                                   (profile, day)).fetchall()
+                context = {"topic": topic, "medicine_list": bool(structured.get("medications")),
+                           "reviewed_report": report_available, "prior_turns": count // 2,
+                           "source_count": len(references)}
                 try:
-                    provider, response = self.settings.router().respond(text, {r["provider"]: r["calls"] for r in provider_rows})
+                    provider, response = self.settings.router().respond(
+                        text, {r["provider"]: r["calls"] for r in rows}, context=context)
                 except ProviderCapacity:
                     raise QuotaExceeded() from None
                 con.execute("""INSERT INTO ma_provider_usage VALUES (?, ?, ?, 1)
                                ON CONFLICT(profile_id, day, provider) DO UPDATE SET calls=calls+1""",
                             (profile, day, provider))
-            topic = self._open(session, profile, "thread", thread_row)["topic"]
-            memories = self._context_rows(con, session, profile, topic) if not possible_emergency(text) else []
-            if not possible_emergency(text):
                 response = contextual_response(response, topic, memories)
-            references = [] if possible_emergency(text) else self.knowledge.answer_matches(text, topic)
-            if not possible_emergency(text):
+                if report_available:
+                    response += " You can ask a qualified clinician to explain your reviewed report."
                 summary = self.knowledge.grounded_summary(text, topic, references)
                 if summary:
                     response += " " + summary["summary"] + " Source: " + summary["title"] + "."
@@ -144,6 +151,8 @@ class AssistantStore:
                     payload["references"] = references
                 if role == "assistant" and memories:
                     payload["context_ids"] = [m["id"] for m in memories]
+                if role == "assistant" and report_available:
+                    payload["reviewed_report_context"] = True
                 nonce, ciphertext = self._seal(session, profile, kind, item, payload)
                 con.execute("INSERT INTO ma_messages VALUES (?, ?, ?, ?, ?, ?)",
                             (item, thread, count + offset, role, nonce, ciphertext))
@@ -159,8 +168,8 @@ class AssistantStore:
             providers = con.execute("SELECT provider, calls FROM ma_provider_usage WHERE profile_id=? AND day=?",
                                     (profile, day)).fetchall()
         return {"day": day, "used": row[0] if row else 0, "limit": self.settings.daily_limit,
-                "provider": self.settings.provider.name, "provider_usage": {r["provider"]: r["calls"] for r in providers},
-                "provider_limits": {"local-template": self.settings.template_limit, "local-brief": self.settings.brief_limit}}
+                "provider": self.settings.llama.name if self.settings.llama else self.settings.provider.name, "provider_usage": {r["provider"]: r["calls"] for r in providers},
+                "provider_limits": {"local-template": self.settings.template_limit, "local-brief": self.settings.brief_limit, "local-llama": self.settings.llama_limit, "local-llama-backup": self.settings.backup_limit}}
 
     def delete_thread(self, token, profile, thread):
         with closing(self.vault._connect()) as con, con:

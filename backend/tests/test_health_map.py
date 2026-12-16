@@ -94,4 +94,4 @@ class HealthMapTests(unittest.TestCase):
         token = vault.login("synthetic_owner", "synthetic passphrase owner")
         self.assertEqual(vault.list_profiles(token)[0]["id"], self.profile)
         with closing(sqlite3.connect(self.path)) as con:
-            self.assertEqual(con.execute("PRAGMA user_version").fetchone()[0], 8)
+            self.assertEqual(con.execute("PRAGMA user_version").fetchone()[0], 9)

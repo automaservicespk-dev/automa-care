@@ -33,16 +33,20 @@ class LocalRouter:
         names = [c.adapter.name for c in self.candidates]
         if not names or len(names) != len(set(names)):
             raise ValueError("Unique local provider names required")
-        if not set(names) <= {"local-template", "local-brief"}:
+        if not set(names) <= {"local-template", "local-brief", "local-llama", "local-llama-backup"}:
             raise ValueError("Unapproved provider")
 
-    def respond(self, text, usage):
+    def respond(self, text, usage, *, context=None):
         for candidate in self.candidates:
             used = usage.get(candidate.adapter.name, 0)
             # Switch at 80% before starting the next request.
             if used * 5 >= candidate.daily_limit * 4:
                 continue
             try:
+                if candidate.adapter.name in ("local-llama", "local-llama-backup"):
+                    if context is None:
+                        continue
+                    return candidate.adapter.name, candidate.adapter.respond_with_context(context)
                 return candidate.adapter.name, candidate.adapter.respond(text)
             except ProviderUnavailable:
                 continue

@@ -7,7 +7,7 @@ Care is separate from HQ. This is a development prototype, not a clinical servic
 | Area | Status | Evidence / limit |
 | --- | --- | --- |
 | API health, safety and plan display | Implemented | API routes and tests; checkout is disabled |
-| Provider architecture | Local prototype | [Two local adapters and persistent 80% routing](local-context-routing.md) tested. No model inference or external adapters. |
+| Provider architecture | Local prototype | [Optional local inference and 80% routing](local-inference.md) tested with HTTP test servers. Real model inference and hosted adapters remain unverified or disabled. |
 | Synthetic workspace | Prototype | Opt-in local API, isolated expiring sessions and fixed event types; memory only |
 | Mobile timeline | Prototype | Debug-only loopback client and widget tests; requires local server and device testing |
 | Profiles and consent | Local prototype | Encrypted synthetic profiles, account sessions, consent and isolation tested locally. Debug mobile workflow and Dart HTTP lifecycle tested. Production identity and device verification remain missing. |
@@ -38,3 +38,9 @@ Care is separate from HQ. This is a development prototype, not a clinical servic
 4. Define production identity, retention, backup and independent security review before any real data. Push delivery, external booking and device integrations remain unimplemented.
 
 The native OCR HTTP regression covers the synthetic scan-to-review lifecycle. Backend test counts depend on whether the optional native executable is configured. Mobile widget tests are written and analyzed, with execution pending an approved Flutter host.
+
+## Local inference milestone
+
+The optional local adapter selects approved guidance using a constrained JSON response. It supports a second local endpoint and falls back to deterministic guidance. Tests cover privacy filtering, consent, profile isolation, emergency bypass, threshold switching, failure and database migration. A real model has not been run because available memory was low and no installed runtime was found. See [local inference](local-inference.md) and [Android testing](android-testing.md).
+
+Next priorities are actual model evaluation on suitable hardware, reliable scheduled notifications, location discovery and device integration design. Clinical reasoning and external health-data routing remain disabled.

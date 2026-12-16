@@ -61,3 +61,11 @@ abstract interface class AssistantClient {
   Future<void> addMemory(String profile, String topic, String text);
   Future<void> deleteMemory(String profile, String id);
 }
+
+abstract interface class ReportAwareAssistantClient {
+  Future<void> sendWithReviewedReports(
+    String profile,
+    String thread,
+    String text,
+  );
+}

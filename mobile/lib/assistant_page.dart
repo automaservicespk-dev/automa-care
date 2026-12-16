@@ -20,6 +20,7 @@ class _AssistantPageState extends State<AssistantPage> {
   final _memory = TextEditingController(text: 'Synthetic: ');
   String _topic = 'general';
   String _memoryTopic = 'general';
+  bool _useReports = false;
   bool _threadConsent = false;
   bool _memoryConsent = false;
   bool _busy = false;
@@ -107,6 +108,7 @@ class _AssistantPageState extends State<AssistantPage> {
   Future<void> _select(MaThread thread) => _run(() async {
     setState(() {
       _selected = thread;
+      _useReports = false;
       _message.text = 'Synthetic: ';
       _messages = [];
       _context = [];
@@ -121,7 +123,14 @@ class _AssistantPageState extends State<AssistantPage> {
   });
 
   Future<void> _send() => _run(() async {
-    await widget.client.send(profile, _selected!.id, _message.text);
+    final useReports = _useReports;
+    if (mounted) setState(() => _useReports = false);
+    if (useReports && widget.client is ReportAwareAssistantClient) {
+      await (widget.client as ReportAwareAssistantClient)
+          .sendWithReviewedReports(profile, _selected!.id, _message.text);
+    } else {
+      await widget.client.send(profile, _selected!.id, _message.text);
+    }
     if (mounted) _message.text = 'Synthetic: ';
     await _refresh();
   });
@@ -292,6 +301,16 @@ class _AssistantPageState extends State<AssistantPage> {
               decoration: const InputDecoration(labelText: 'Synthetic message'),
               onChanged: (_) => setState(() {}),
             ),
+            if (widget.client is ReportAwareAssistantClient)
+              CheckboxListTile(
+                value: _useReports,
+                onChanged: enabled
+                    ? (value) => setState(() => _useReports = value ?? false)
+                    : null,
+                title: const Text(
+                  'Use reviewed synthetic report presence for this message',
+                ),
+              ),
             FilledButton(
               onPressed: enabled && _validText(_message.text) ? _send : null,
               child: const Text('Send'),
