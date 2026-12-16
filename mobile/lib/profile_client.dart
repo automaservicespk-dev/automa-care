@@ -7,8 +7,8 @@ import 'assistant_client.dart';
 import 'circle_client.dart';
 import 'health_context_client.dart';
 import 'health_map_client.dart';
-import 'local_notice_bridge.dart';
-import 'facility_page.dart';
+import 'local_notice_bridge_stub.dart'
+    if (dart.library.ui) 'local_notice_bridge.dart';
 import 'notification_client.dart';
 import 'plan_client.dart';
 import 'report_client.dart';
@@ -59,6 +59,10 @@ class LoopbackProfileClient
         HealthMapClient,
         FacilityClient,
         PlanClient {
+  LoopbackProfileClient({this.port = 8000}) {
+    if (port < 1024 || port > 65535) throw ArgumentError.value(port, 'port');
+  }
+  final int port;
   String? _token;
 
   Future<Map<String, dynamic>> _request(
@@ -73,7 +77,7 @@ class LoopbackProfileClient
       ..findProxy = (_) => 'DIRECT';
     try {
       final request = await client
-          .openUrl(method, Uri.http('127.0.0.1:8000', path, query))
+          .openUrl(method, Uri.http('127.0.0.1:$port', path, query))
           .timeout(const Duration(seconds: 10));
       request.followRedirects = false;
       if (_token != null) {
@@ -117,7 +121,8 @@ class LoopbackProfileClient
 
   @override
   Future<void> login(String handle, String password) async {
-    forget();
+    _token = null;
+    await LocalNoticeBridge.clearBestEffort();
     final result = await _request(
       'POST',
       '/local/sessions',
@@ -165,7 +170,7 @@ class LoopbackProfileClient
     try {
       if (_token != null) await _request('DELETE', '/local/sessions/current');
     } finally {
-      forget();
+      _token = null;
     }
   }
 
@@ -208,11 +213,17 @@ class LoopbackProfileClient
 
   @override
   Future<void> send(String profile, String thread, String text) async {
-    await _request(
+    final result = await _request(
       'POST',
       '${_maPath(profile)}/threads/${Uri.encodeComponent(thread)}/messages',
       body: {'text': text, 'synthetic_only': true},
     );
+    final messages = result['messages'] as List<dynamic>;
+    if (messages.any(
+      (m) => (m as Map<String, dynamic>)['persisted'] == false,
+    )) {
+      throw const EmergencyNoticeException();
+    }
   }
 
   @override
@@ -221,7 +232,7 @@ class LoopbackProfileClient
     String thread,
     String text,
   ) async {
-    await _request(
+    final result = await _request(
       'POST',
       '${_maPath(profile)}/threads/${Uri.encodeComponent(thread)}/messages',
       body: {
@@ -230,6 +241,12 @@ class LoopbackProfileClient
         'use_reviewed_reports': true,
       },
     );
+    final messages = result['messages'] as List<dynamic>;
+    if (messages.any(
+      (m) => (m as Map<String, dynamic>)['persisted'] == false,
+    )) {
+      throw const EmergencyNoticeException();
+    }
   }
 
   @override

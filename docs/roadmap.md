@@ -60,3 +60,7 @@ Health Map supports authenticated offline searches of fictional facilities with 
 ## Public directory and Android notices
 
 [Public directory](integration-research.md) adds manual city searches of a small source-linked Punjab facility list. Results do not establish current availability. [Android notices](android-notices.md) add opt-in one-time generic local alarms. Kotlin compilation succeeded offline with Flutter compilation excluded. Device delivery remains unverified. See the [product audit](product-audit.md) for feature classifications and outstanding work.
+
+## Safety and inference review
+
+Emergency escalation remains available without saving when a thread is full. A [local evaluation harness and build review](inference-and-build-review.md) document the remaining hardware, billing and device dependencies.

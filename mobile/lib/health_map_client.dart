@@ -35,3 +35,7 @@ abstract interface class HealthMapClient {
   Future<void> cancelAppointment(String profile, String id);
   Future<void> deleteAppointment(String profile, String id);
 }
+
+abstract interface class FacilityClient {
+  Future<List<Map<String, dynamic>>> searchPublicFacilities(String city);
+}

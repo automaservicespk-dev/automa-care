@@ -14,6 +14,9 @@ from .provider_router import ProviderCapacity
 from .profile_vault import Conflict, Missing, ProfileVault, subkey, timestamp
 
 
+MAX_THREAD_MESSAGES = 100
+
+
 class QuotaExceeded(Exception):
     pass
 
@@ -106,7 +109,11 @@ class AssistantStore:
             session = self._scope(con, token, profile)
             thread_row = self._thread(con, profile, thread)
             count = con.execute("SELECT count(*) FROM ma_messages WHERE thread_id=?", (thread,)).fetchone()[0]
-            if count >= 100:
+            if count >= MAX_THREAD_MESSAGES:
+                if emergency:
+                    # Preserve escalation without exceeding retention limits.
+                    return [{"id": str(uuid4()), "role": "assistant", "persisted": False,
+                             "text": LocalTemplateProvider().respond(text)}]
                 raise Conflict("Message limit reached")
             topic = self._open(session, profile, "thread", thread_row)["topic"]
             memories = [] if emergency else self._context_rows(con, session, profile, topic)

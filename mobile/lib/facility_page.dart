@@ -1,8 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-abstract interface class FacilityClient {
-  Future<List<Map<String, dynamic>>> searchPublicFacilities(String city);
-}
+import 'health_map_client.dart';
 
 class FacilityPage extends StatefulWidget {
   const FacilityPage({super.key, required this.client});

@@ -103,6 +103,22 @@ class AssistantTests(unittest.TestCase):
                               {"text": "Synthetic: cannot breathe", "synthetic_only": True})
         self.assertIn("emergency services now", result.json()["messages"][1]["text"])
 
+    def test_emergency_at_thread_limit_is_not_persisted(self):
+        auth = self.account("one")
+        base = self.profile(auth, "one")
+        thread = self.thread(auth, base)
+        with patch("app.assistant_store.MAX_THREAD_MESSAGES", 0):
+            emergency = self.request("POST", thread + "/messages", auth,
+                                     {"text": "Synthetic: cannot breathe", "synthetic_only": True})
+            self.assertEqual(emergency.status_code, 201)
+            message = emergency.json()["messages"][0]
+            self.assertFalse(message["persisted"])
+            self.assertIn("emergency services now", message["text"])
+            ordinary = self.request("POST", thread + "/messages", auth,
+                                    {"text": "Synthetic: prepare questions", "synthetic_only": True})
+            self.assertEqual(ordinary.status_code, 409)
+        self.assertEqual(self.request("GET", thread + "/messages", auth).json()["messages"], [])
+
     def test_restart_tamper_and_profile_cascade(self):
         auth = self.account("one")
         base = self.profile(auth, "one")

@@ -50,6 +50,11 @@ class MaMemory {
   );
 }
 
+/// An emergency response was provided without saving because the thread is full.
+class EmergencyNoticeException implements Exception {
+  const EmergencyNoticeException();
+}
+
 abstract interface class AssistantClient {
   Future<List<MaThread>> threads(String profile);
   Future<void> createThread(String profile, String title, String topic);

@@ -55,6 +55,12 @@ class _AssistantPageState extends State<AssistantPage> {
     });
     try {
       await action();
+    } on EmergencyNoticeException {
+      if (mounted) {
+        setState(
+          () => _error = 'If this may be an emergency, contact local emergency services now. This message was not saved.',
+        );
+      }
     } on ProfileRequestException catch (error) {
       if (mounted) {
         setState(() {

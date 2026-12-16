@@ -6,12 +6,12 @@ This audit concerns the local synthetic development branch. Automated API tests 
 | --- | --- | --- |
 | Local accounts, sessions, profiles | Implemented but unverified | Backend security and isolation tests pass. Production identity and physical-device verification remain outstanding. |
 | Consent and deletion | Implemented but unverified | Local encrypted storage and denial-path tests exist. Independent security review and production retention are outstanding. |
-| MA conversations and memory | Synthetic or simulated | Persistent local conversations and consented memory are tested. Responses use gated educational content. Actual model inference has not been demonstrated. |
+| MA conversations and memory | Synthetic or simulated | Persistent local conversations and consented memory are tested. Responses use gated educational content. Emergency escalation at the thread limit is transient and tested. Actual model inference has not been demonstrated. |
 | Provider routing | Partially implemented | Local adapter and threshold/failure tests use a test server. No hosted provider is enabled. |
 | Medical knowledge | Synthetic or simulated | Curated local references, FTS retrieval and source citations are tested. Clinical review is required for broader use. |
 | Report scanning | Implemented but unverified | Native Tesseract synthetic HTTP lifecycle tested when configured. Physical camera capture and clinical validation remain outstanding. |
 | Care Circle | Synthetic or simulated | Local consented sharing and scheduled in-app notices tested. No external notifications. |
-| Reminders and wellness | Synthetic or simulated | Local records, acknowledgements and foreground polling tested. Native background delivery is missing. |
+| Reminders and wellness | Synthetic or simulated | Local records and foreground polling tested. Opt-in one-time Android alarms and cancellation bridge compiled offline; delivery and revocation on a device remain unverified. No reboot rescheduling. |
 | Health Map | Partially implemented | Appointment notes and manual city search of a small public directory work locally. Availability, booking, routing and GPS are unverified or absent. |
 | Device integrations | Not implemented | Real monitoring requires separate safety, privacy and authorization review. |
 | Subscriptions | Partially implemented | Server-side free-first entitlement checks exist. Checkout and billing are disabled. |
@@ -20,3 +20,7 @@ This audit concerns the local synthetic development branch. Automated API tests 
 | Production operation | Blocked by authorization or clinical requirements | Production security, identity, retention, deployment and clinical review remain outstanding. |
 
 No feature is classified fully functional and verified for production or physical Android use. Local automated evidence is recorded in the feature documents and roadmap.
+
+## Latest review
+
+The Android bridge compiles with offline Gradle and Flutter compilation excluded. Physical delivery and cancellation remain unverified. A local inference evaluation command is prepared and tested with mocks. It has not run against a model. See [inference and build review](inference-and-build-review.md) for current hardware, provider and CI restrictions.
