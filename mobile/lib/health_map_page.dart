@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'health_map_client.dart';
+import 'facility_page.dart';
 import 'profile_client.dart';
 
 class HealthMapPage extends StatefulWidget {
@@ -114,6 +115,18 @@ class _HealthMapPageState extends State<HealthMapPage> {
     body: ListView(
       padding: const EdgeInsets.all(24),
       children: [
+        if (widget.client is FacilityClient)
+          FilledButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => FacilityPage(
+                  client: widget.client as FacilityClient,
+                  profile: widget.profile,
+                ),
+              ),
+            ),
+            child: const Text('Search fictional facilities'),
+          ),
         const Text(
           'Synthetic timeline in UTC. Appointment notes do not book a visit. Device monitoring is disabled.',
         ),

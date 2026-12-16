@@ -5,6 +5,7 @@ import json
 import re
 import sqlite3
 from threading import Lock
+from weakref import finalize
 from urllib.parse import urlsplit
 
 
@@ -125,6 +126,14 @@ class KnowledgeIndex:
         except sqlite3.OperationalError as exc:
             self._con.close()
             raise RuntimeError("Local knowledge retrieval requires SQLite FTS5") from exc
+
+        # SQLite connections require explicit closure, including short-lived test indexes.
+        self._cleanup = finalize(self, self._con.close)
+
+    def close(self):
+        """Release the in-memory index. Safe to call more than once."""
+        with self._lock:
+            self._cleanup()
 
     def answer_matches(self, text, topic):
         """Only bundled, reviewed-in-code summaries may be displayed in MA answers."""

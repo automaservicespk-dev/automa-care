@@ -16,7 +16,7 @@ Care is separate from HQ. This is a development prototype, not a clinical servic
 | Care Circle and notifications | Local prototype | [Consented encrypted snapshots](local-circle.md) and [dual-consent scheduled in-app notices](scheduled-notices.md) tested. No push delivery. |
 | Reminders and daily summaries | Local prototype | [Synthetic reminders](local-reminders.md), [foreground notices and encrypted wellness check-ins](scheduled-notices.md) tested. No background delivery. |
 | Health Map and appointments | Local prototype | [Synthetic appointment notes and timeline](local-health-map.md). No external booking or device integration. |
-| Directory and transport | Missing | No service integrations |
+| Directory and transport | Local prototype | [Offline synthetic facility search](facility-search.md) tested; real directory and transport integrations remain missing. |
 | Subscriptions | Local architecture | [Server-side entitlements](local-plans.md), Free by default. Proposed benefits and checkout disabled. |
 | MA and Health Engine | Local prototype | Encrypted conversations, topic notes, consented structured cross-topic context, mobile controls and fixed contextual safety responses tested. Health Engine and clinical reasoning remain disabled. |
 | Production data and security | Missing | Requires independent access, retention, encryption, backup and clinical review |
@@ -48,3 +48,11 @@ Next priorities are actual model evaluation on suitable hardware, reliable sched
 ## Notification and wellness verification
 
 The local API computes due notices by UTC day and records acknowledgements. Owner and caregiver schedules require separate consent. The mobile screen polls while open. Wellness check-ins are self-reported categories with encrypted history and deletion. Backend tests cover permission boundaries, revocation and schedule behavior. Device delivery and Flutter widget execution remain pending an approved build host.
+
+## Facility discovery verification
+
+Health Map supports authenticated offline searches of fictional facilities with transient coordinates. Tests cover distance, filtering, consent and isolation. Real directory data and device location remain disabled. See [facility search](facility-search.md).
+
+## Facility discovery verification
+
+Health Map supports authenticated offline searches of fictional facilities with transient coordinates. Tests cover distance, filtering, consent and isolation. Real directory data and device location remain disabled. See [facility search](facility-search.md).

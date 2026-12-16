@@ -6,6 +6,7 @@ import 'assistant_client.dart';
 import 'circle_client.dart';
 import 'health_context_client.dart';
 import 'health_map_client.dart';
+import 'facility_page.dart';
 import 'notification_client.dart';
 import 'plan_client.dart';
 import 'report_client.dart';
@@ -54,6 +55,7 @@ class LoopbackProfileClient
         NotificationClient,
         WellnessClient,
         HealthMapClient,
+        FacilityClient,
         PlanClient {
   String? _token;
 
@@ -598,6 +600,27 @@ class LoopbackProfileClient
       'DELETE',
       '${_reminders(profile)}/${Uri.encodeComponent(id)}',
     );
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> searchFacilities(
+    String profile,
+    double latitude,
+    double longitude,
+    double radius,
+  ) async {
+    final result = await _request(
+      'POST',
+      '${_mapBase(profile)}/facility-search',
+      body: {
+        'latitude': latitude,
+        'longitude': longitude,
+        'radius_km': radius,
+        'consent': true,
+        'synthetic_only': true,
+      },
+    );
+    return (result['facilities'] as List<dynamic>).cast<Map<String, dynamic>>();
   }
 
   String _mapBase(String profile) =>
