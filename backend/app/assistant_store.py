@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-from .knowledge import KnowledgeIndex
+from .knowledge_ingest import configured_index
 from .ma_context import contextual_response, CONTEXT_VERSION
 from .providers import LocalTemplateProvider, ProviderSettings, possible_emergency
 from .provider_router import ProviderCapacity
@@ -26,7 +26,7 @@ class AssistantStore:
     def __init__(self, vault: ProfileVault):
         self.vault = vault
         self.settings = ProviderSettings.from_environment()
-        self.knowledge = KnowledgeIndex()
+        self.knowledge = configured_index()
 
     def _scope(self, con, token, profile):
         session = self.vault._session(token)
