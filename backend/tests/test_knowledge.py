@@ -29,8 +29,10 @@ class KnowledgeTests(unittest.TestCase):
             profile = vault.create_profile(token, {"label": "synthetic_test"}, "synthetic-profile-v1")["id"]
             store = AssistantStore(vault)
             thread = store.create_thread(token, profile, "synthetic_visit", "visit_prep")["id"]
-            messages = store.reply(token, profile, thread, "Synthetic: appointment questions")
+            messages = store.reply(token, profile, thread, "Synthetic: appointment interpreter")
             self.assertEqual(messages[1]["references"][0]["id"], "visit-prep")
+            self.assertIn(REFERENCES[0].summary, messages[1]["text"])
+            self.assertIn(REFERENCES[0].title, messages[1]["text"])
             self.assertNotIn(b"Preparing questions for a visit", path.read_bytes())
             restarted = ProfileVault(path)
             token = restarted.login("synthetic_test", "synthetic passphrase")

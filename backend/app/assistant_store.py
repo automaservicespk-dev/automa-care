@@ -131,7 +131,11 @@ class AssistantStore:
             memories = self._context_rows(con, session, profile, topic) if not possible_emergency(text) else []
             if not possible_emergency(text):
                 response = contextual_response(response, topic, memories)
-            references = [] if possible_emergency(text) else self.knowledge.search(text, topic)
+            references = [] if possible_emergency(text) else self.knowledge.answer_matches(text, topic)
+            if not possible_emergency(text):
+                summary = self.knowledge.grounded_summary(text, topic, references)
+                if summary:
+                    response += " " + summary["summary"] + " Source: " + summary["title"] + "."
             for offset, (role, content) in enumerate((("user", text), ("assistant", response))):
                 item = str(uuid4())
                 kind = self._message_kind(thread, count + offset, role)

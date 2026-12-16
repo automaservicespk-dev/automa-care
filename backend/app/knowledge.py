@@ -126,6 +126,27 @@ class KnowledgeIndex:
             self._con.close()
             raise RuntimeError("Local knowledge retrieval requires SQLite FTS5") from exc
 
+    def answer_matches(self, text, topic):
+        """Only bundled, reviewed-in-code summaries may be displayed in MA answers."""
+        return [match for match in self.search(text, topic)
+                if self._references.get(match["id"]) in REFERENCES]
+
+    def grounded_summary(self, text: str, topic: str, matches: list[dict]) -> dict | None:
+        """Return an unchanged curated summary only with multiple matching keywords."""
+        if topic not in TOPICS or not matches:
+            return None
+        words = set(re.findall(r"[a-z0-9]+", text[:500].lower())) - STOP
+        generic = {"questions", "medical", "health", "clinician", "doctor", "synthetic", "notes"}
+        words = {word for word in words if len(word) >= 3} - generic
+        for match in matches:
+            ref = self._references.get(match.get("id"))
+            if not ref or ref not in REFERENCES or ref.topic != topic:
+                continue
+            keywords = set(re.findall(r"[a-z0-9]+", (ref.title + " " + ref.keywords).lower())) - STOP - generic
+            if len(words & keywords) >= 2:
+                return evidence(ref)
+        return None
+
     def search(self, text: str, topic: str) -> list[dict]:
         if topic not in TOPICS:
             return []

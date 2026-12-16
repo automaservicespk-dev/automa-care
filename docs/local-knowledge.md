@@ -24,3 +24,9 @@ FTS5 was selected for its small local footprint and lack of additional model dep
 
 - [SQLite FTS5](https://sqlite.org/fts5.html)
 - [Python SQLite interface](https://docs.python.org/3/library/sqlite3.html)
+
+## Answer grounding
+
+MA may include an unchanged bundled educational summary with its source title when at least two distinct, non-generic title or keyword terms match within the conversation topic. The matching citation is included with the message. Emergency responses skip this step. This conservative lexical gate is not clinical validation and can omit useful material.
+
+Locally ingested entries can be inspected with the ingestion CLI. They are excluded from MA answers until a reviewed change explicitly adds them to the bundled collection. An author attestation alone does not approve clinical content.
