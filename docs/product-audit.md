@@ -26,3 +26,11 @@ No feature is classified fully functional and verified for production or physica
 The Android bridge compiles with offline Gradle and Flutter compilation excluded. Physical delivery and cancellation remain unverified. A local inference evaluation command is prepared and tested with mocks. It has not run against a model. See [inference and build review](inference-and-build-review.md) for current hardware, provider and CI restrictions.
 
 The complete Flutter CI job and Python job passed in [run 49848894388](https://github.com/automaservicespk-dev/automa-care/actions/runs/49848894388) at `4c6dc06`. See [review evidence](review-evidence.md) for artifact hashes and limitations. No physical device was connected.
+
+## 17 December review
+
+Grounding rejects altered evidence and stores citations only when their summaries appear in the response. Regression tests cover altered URLs, summaries, revisions, hashes, cross-topic evidence and weak matches. The local backend suite passed 79 tests with native OCR and Dart HTTP integration enabled. An earlier CI build encountered a transient NDK download EOF. The subsequent [run 49910455409](https://github.com/automaservicespk-dev/automa-care/actions/runs/49910455409) passed both jobs for `9e48e6a`, including Flutter tests and APK build.
+
+No physical Android device was attached. Actual notification delivery, cancellation, accessibility and complete device workflows remain unverified. Local model inference remains untested.
+
+The downloaded APK SHA-256 is `a74cdc5767e251fecd4f01722e50b4a311a7c46947b30765807248b8a96914f1`. The artifact ZIP matched GitHub digest `57d306b840967a8e2181515f1b51341fb4ee76758f337622834f4c0f8cf03443`. This verifies the artifact transfer. Physical installation remains pending.

@@ -64,3 +64,7 @@ Health Map supports authenticated offline searches of fictional facilities with 
 ## Safety and inference review
 
 Emergency escalation remains available without saving when a thread is full. A [local evaluation harness and build review](inference-and-build-review.md) document the remaining hardware, billing and device dependencies.
+
+## 17 December safety milestone
+
+Evidence integrity and citation alignment are covered by backend regression tests. All 79 local tests passed with native OCR and Dart HTTP enabled. The next external dependency is physical Android testing. Local inference requires sufficient memory and a trusted runtime. Health Connect integration remains disabled pending separate permission, privacy and clinical review. Android's [permission guidance](https://developer.android.com/health-and-fitness/health-connect/get-started) requires checking access before each read and handling revocation. No real device data is authorized.
