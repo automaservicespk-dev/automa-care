@@ -59,3 +59,17 @@ class KnowledgeTests(unittest.TestCase):
                     "appointment interpreter", "visit_prep", altered))
         self.assertIsNone(index.grounded_summary(
             "appointment interpreter", "general", matches))
+
+    def test_weak_matches_are_not_cited(self):
+        with TemporaryDirectory() as temp, patch("app.profile_vault.derive", return_value=b"x" * 32):
+            vault = ProfileVault(Path(temp) / "care.db")
+            vault.register("synthetic_test", "synthetic passphrase")
+            token = vault.login("synthetic_test", "synthetic passphrase")
+            profile = vault.create_profile(token, {"label": "synthetic_test"}, "synthetic-profile-v1")["id"]
+            store = AssistantStore(vault)
+            thread = store.create_thread(token, profile, "synthetic_visit", "visit_prep")["id"]
+            self.assertTrue(store.knowledge.answer_matches("Synthetic: appointment", "visit_prep"))
+            reply = store.reply(token, profile, thread, "Synthetic: appointment")[1]
+            self.assertNotIn("references", reply)
+            self.assertNotIn("Source:", reply["text"])
+            self.assertNotIn("references", store.messages(token, profile, thread)[1])

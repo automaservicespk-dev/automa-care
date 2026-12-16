@@ -117,7 +117,10 @@ class AssistantStore:
                 raise Conflict("Message limit reached")
             topic = self._open(session, profile, "thread", thread_row)["topic"]
             memories = [] if emergency else self._context_rows(con, session, profile, topic)
-            references = [] if emergency else self.knowledge.answer_matches(text, topic)
+            candidates = [] if emergency else self.knowledge.answer_matches(text, topic)
+            summary = self.knowledge.grounded_summary(text, topic, candidates) if candidates else None
+            # Persist citations only for summaries actually included in the answer.
+            references = [summary] if summary else []
             report_available = bool(not emergency and use_reviewed_reports and con.execute(
                 "SELECT 1 FROM reports WHERE profile_id=? LIMIT 1", (profile,)).fetchone())
             structured = next((m for m in memories if m.get("kind") == "health_context"), {})
@@ -147,7 +150,6 @@ class AssistantStore:
                 response = contextual_response(response, topic, memories)
                 if report_available:
                     response += " You can ask a qualified clinician to explain your reviewed report."
-                summary = self.knowledge.grounded_summary(text, topic, references)
                 if summary:
                     response += " " + summary["summary"] + " Source: " + summary["title"] + "."
             for offset, (role, content) in enumerate((("user", text), ("assistant", response))):
