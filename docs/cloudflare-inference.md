@@ -12,6 +12,12 @@ An additional synthetic API workflow exercised the live selector with consented 
 
 The SQLite migration to version 12 preserves existing provider counters and admits the Cloudflare provider name. The local launcher binds to loopback and requires explicit Free-plan confirmation.
 
+## Android build evidence
+
+[CI run 50688438108](https://github.com/automaservicespk-dev/automa-care/actions/runs/50688438108) passed Python, Flutter analysis, Flutter tests and the debug APK build for commit `128cdbc`. The build enables the synthetic profile interface.
+
+The artifact archive matched SHA-256 `54fdd09a3ffa5870e24e9c8005610f13158d6c1289f6a3a0e3c7a275636d6586`. The extracted APK SHA-256 is `532224007507c5d175d3c76c548c58e519785528fec4955b3131c22335ccf9bf`. Android SDK apksigner verified its v2 signature. Physical device installation remains unverified.
+
 Run `python -m app.windows_credentials` from the backend directory in your own terminal and paste the one-time token into the hidden prompt. The command stores and reads it through Windows Credential Manager. The sandbox process may run under a different Windows identity and cannot access the owner's credential vault.
 
 After storage, run `python -m app.cloudflare_trial --account-id ACCOUNT_ID --confirm-free-no-billing` from the same directory. This sends one synthetic request and prints bounded metrics. The confirmation flag records the operator's verification of the Free plan and absence of billing. The estimate uses published token prices when token counts are returned. Check actual Neuron consumption in the Workers AI dashboard.
