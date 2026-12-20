@@ -93,7 +93,7 @@ class ProfileVault:
             con.execute("BEGIN IMMEDIATE")
             version = con.execute("PRAGMA user_version").fetchone()[0]
             application = con.execute("PRAGMA application_id").fetchone()[0]
-            if version not in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11) or (version and application != 0x41434152):
+            if version not in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12) or (version and application != 0x41434152):
                 raise ValueError("Unsupported or unrecognized Care database")
             if version == 0:
                 if application != 0 or con.execute(
@@ -167,6 +167,11 @@ class ProfileVault:
             if version == 10:
                 from .wellness_schema import WELLNESS_SCHEMA
                 for statement in WELLNESS_SCHEMA:
+                    con.execute(statement)
+                version = 11
+            if version == 11:
+                from .cloudflare_schema import CLOUDFLARE_SCHEMA
+                for statement in CLOUDFLARE_SCHEMA:
                     con.execute(statement)
 
     def _derive_limited(self, password: str, salt: bytes) -> bytes:

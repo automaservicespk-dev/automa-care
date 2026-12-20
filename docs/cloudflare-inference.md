@@ -2,7 +2,15 @@
 
 ## Authenticated account and credential setup
 
-The dashboard showed Workers Free active and no payment method on file. The token setup was reviewed with Workers AI Read for the selected account only. The Edit permission was removed before token creation. Account-wide spend limits displayed Free tier for Workers and Durable Objects. The token must be stored by the Windows user who runs the backend.
+The dashboard showed Workers Free active and no payment method on file. The token setup was reviewed with Workers AI Read for the selected account only. The Edit permission was removed before token creation. Account-wide spend limits displayed Free tier for Workers and Durable Objects. The token was rotated after a browser accessibility response exposed its value, then stored and retrieved through Windows Credential Manager under the host identity.
+
+## Synthetic verification
+
+The Gemma selector returned HTTP 200 with an approved choice. The measured request took 3,211 ms and reported 64 input and 180 output tokens. Published token prices imply approximately 5.49 Neurons. Account-level consumption was not independently measured. Earlier diagnostic requests also occurred, so this estimate covers only the measured request.
+
+An additional synthetic API workflow exercised the live selector with consented context, a reviewed-report fixture, a curated citation, quota fallback, emergency escalation and memory revocation. The workflow completed in 9,907 ms. The report fixture was saved directly in the test vault. These checks establish technical behavior for the constrained selector and provide no clinical validation.
+
+The SQLite migration to version 12 preserves existing provider counters and admits the Cloudflare provider name. The local launcher binds to loopback and requires explicit Free-plan confirmation.
 
 Run `python -m app.windows_credentials` from the backend directory in your own terminal and paste the one-time token into the hidden prompt. The command stores and reads it through Windows Credential Manager. The sandbox process may run under a different Windows identity and cannot access the owner's credential vault.
 

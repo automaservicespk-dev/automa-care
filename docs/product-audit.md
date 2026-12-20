@@ -1,5 +1,9 @@
 # Product verification audit
 
+## Cloudflare synthetic verification
+
+The opt-in Gemma selector completed a genuine synthetic request and a local MA API workflow. The selector receives allowlisted flags and returns an identifier that the application validates. The workflow verified citations, report presence, context revocation, emergency bypass and quota fallback. See [Cloudflare inference](cloudflare-inference.md) for measured latency and estimated usage. Clinical validation and physical Android testing remain outstanding.
+
 ## Memory revocation update
 
 Deleting a saved memory now also removes assistant responses derived from it across the profile's conversations, within the same database transaction. User messages remain available. The regression test checks the resulting message history. This change has local automated coverage only.

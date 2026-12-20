@@ -158,5 +158,5 @@ class LocalInferenceTests(unittest.TestCase):
                 con.execute("PRAGMA user_version=8")
             ProfileVault(path)
             with closing(sqlite3.connect(path)) as con:
-                self.assertEqual(con.execute("PRAGMA user_version").fetchone()[0], 11)
+                self.assertEqual(con.execute("PRAGMA user_version").fetchone()[0], 12)
                 self.assertEqual(con.execute("SELECT calls FROM ma_provider_usage").fetchone()[0], 3)

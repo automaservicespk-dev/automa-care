@@ -190,4 +190,4 @@ class AssistantTests(unittest.TestCase):
         token = upgraded.login("synthetic_one", "synthetic passphrase one")
         self.assertEqual(upgraded.list_profiles(token)[0]["label"], "synthetic_one")
         with closing(sqlite3.connect(self.path)) as con:
-            self.assertEqual(con.execute("PRAGMA user_version").fetchone()[0], 11)
+            self.assertEqual(con.execute("PRAGMA user_version").fetchone()[0], 12)

@@ -13,7 +13,7 @@ from .provider_router import ProviderUnavailable
 
 def cloudflare_https(path, headers, body):
     """Fixed-host transport for separately authorized synthetic trials."""
-    connection = http.client.HTTPSConnection("api.cloudflare.com", timeout=5)
+    connection = http.client.HTTPSConnection("api.cloudflare.com", timeout=20)
     try:
         connection.request("POST", path, body, headers)
         response = connection.getresponse()
@@ -49,7 +49,10 @@ class CloudflareSelector:
         payload = {"model": self.model, "messages": [
             {"role": "system", "content": "Select one allowed identifier. Return JSON with a choice field."},
             {"role": "user", "content": json.dumps({"facts": facts, "allowed": choices})}],
-            "temperature": 0, "max_tokens": 128, "stream": False}
+            "temperature": 0, "max_tokens": 256, "stream": False, "store": False,
+            "response_format": {"type": "json_schema", "json_schema": {
+                "type": "object", "properties": {"choice": {"type": "string", "enum": choices}},
+                "required": ["choice"], "additionalProperties": False}}}
         path = f"/client/v4/accounts/{self.account_id}/ai/v1/chat/completions"
         try:
             status, raw = self.transport(path, {"Authorization": "Bearer " + self.token,
