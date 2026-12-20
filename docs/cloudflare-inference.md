@@ -1,5 +1,15 @@
 # Cloudflare synthetic inference review
 
+## Account verification status
+
+The dashboard opened at the sign-in page. Account plan, billing configuration and current usage remain unverified. No token was created and no inference request was sent.
+
+Cloudflare explicitly lists Gemma 4 26B A4B IT among models available on Workers Free. Qwen 3.8 27B exists in the catalog, but its account-specific Free eligibility has not been verified. Prefer Gemma for the initial trial after reviewing its model license. [Free model eligibility](https://developers.cloudflare.com/changelog/post/2026-07-28-models-require-workers-paid/) · [Qwen model](https://developers.cloudflare.com/workers-ai/models/qwen3.8-27b/)
+
+Cloudflare documents error 3036 / HTTP 429 after the free allocation and error 5035 / HTTP 403 for models requiring Paid. The account must remain Free without paid gateway credits. Geographic processing and access for the intended account require confirmation. [Error codes](https://developers.cloudflare.com/workers-ai/platform/errors/)
+
+GitHub included usage and hard-stop budgets are account-specific. Current billing access is required before triggering a build. [GitHub billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+
 Workers Free includes 10,000 Neurons per day. Cloudflare documents failure after exhaustion on Free and metered charges on Paid. Keep the account on Free, avoid prepaid gateways and confirm model eligibility before any trial. [Pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/)
 
 The Cloudflare-hosted Qwen 3.8 27B supports text, vision, reasoning and function calling. The selector uses text only. Model licenses and provider terms govern commercial use. Review the specific model license and service agreement before commercial release. Cloudflare's AI policy requires risk assessment, oversight and testing for consequential healthcare decisions. Care's selector is restricted to approved organizational wording. [Model](https://developers.cloudflare.com/workers-ai/models/qwen3.8-27b/) · [Terms](https://www.cloudflare.com/service-specific-terms-other-terms/)
