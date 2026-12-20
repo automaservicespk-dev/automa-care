@@ -1,12 +1,28 @@
 import json
+import os
 import unittest
+from unittest.mock import patch
 
 from app.cloudflare_inference import CloudflareSelector
 from app.provider_router import Candidate, LocalRouter, ProviderUnavailable
-from app.providers import LocalTemplateProvider
+from app.providers import LocalTemplateProvider, ProviderSettings
 
 
 class CloudflareTests(unittest.TestCase):
+    def test_configuration_requires_free_confirmation_and_os_credential(self):
+        environment = {"AUTOMA_CARE_MA_PROVIDER": "cloudflare-workers-ai",
+                       "CLOUDFLARE_ACCOUNT_ID": "a" * 32}
+        with patch.dict(os.environ, environment, clear=True), patch("app.providers.read_token") as read:
+            with self.assertRaises(ValueError):
+                ProviderSettings.from_environment()
+            read.assert_not_called()
+            os.environ["AUTOMA_CARE_CLOUDFLARE_FREE_VERIFIED"] = "synthetic-free-v1"
+            read.return_value = "synthetic-token"
+            settings = ProviderSettings.from_environment()
+            self.assertEqual(settings.cloudflare.model, "@cf/google/gemma-4-26b-a4b-it")
+            self.assertEqual(settings.cloudflare_limit, 10)
+            read.assert_called_once()
+
     def selector(self, transport):
         return CloudflareSelector("a" * 32, "synthetic-token", "@cf/qwen/qwen3.8-27b",
                                   transport=transport)

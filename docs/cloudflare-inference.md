@@ -1,5 +1,15 @@
 # Cloudflare synthetic inference review
 
+## Authenticated account and credential setup
+
+The dashboard showed Workers Free active and no payment method on file. The token setup was reviewed with Workers AI Read for the selected account only. The Edit permission was removed before token creation. Account-wide spend limits displayed Free tier for Workers and Durable Objects. The token must be stored by the Windows user who runs the backend.
+
+Run `python -m app.windows_credentials` from the backend directory in your own terminal and paste the one-time token into the hidden prompt. The command stores and reads it through Windows Credential Manager. The sandbox process may run under a different Windows identity and cannot access the owner's credential vault.
+
+After storage, run `python -m app.cloudflare_trial --account-id ACCOUNT_ID --confirm-free-no-billing` from the same directory. This sends one synthetic request and prints bounded metrics. The confirmation flag records the operator's verification of the Free plan and absence of billing. The estimate uses published token prices when token counts are returned. Check actual Neuron consumption in the Workers AI dashboard.
+
+To enable the local backend after verification, set `AUTOMA_CARE_MA_PROVIDER=cloudflare-workers-ai`, `AUTOMA_CARE_CLOUDFLARE_FREE_VERIFIED=synthetic-free-v1` and `CLOUDFLARE_ACCOUNT_ID` in its process environment. The credential is read from Windows Credential Manager. The default remains local. Recheck the account before each trial because the application cannot independently enforce a Cloudflare plan change.
+
 ## Account verification status
 
 The dashboard opened at the sign-in page. Account plan, billing configuration and current usage remain unverified. No token was created and no inference request was sent.

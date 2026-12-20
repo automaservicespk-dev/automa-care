@@ -5,6 +5,8 @@ import unicodedata
 from typing import Protocol
 
 from .local_inference import LocalLlamaProvider
+from .cloudflare_inference import CloudflareSelector, cloudflare_https
+from .windows_credentials import read_token
 from .provider_router import Candidate, LocalRouter
 
 
@@ -53,6 +55,8 @@ class ProviderSettings:
     llama_limit: int = 100
     backup: LocalLlamaProvider | None = None
     backup_limit: int = 100
+    cloudflare: CloudflareSelector | None = None
+    cloudflare_limit: int = 10
 
     def router(self):
         candidates = [Candidate(self.provider, self.template_limit),
@@ -61,13 +65,15 @@ class ProviderSettings:
             candidates.insert(0, Candidate(self.backup, self.backup_limit))
         if self.llama:
             candidates.insert(0, Candidate(self.llama, self.llama_limit))
+        if self.cloudflare:
+            candidates.insert(0, Candidate(self.cloudflare, self.cloudflare_limit))
         return LocalRouter(candidates)
 
     @classmethod
     def from_environment(cls):
         name = os.environ.get("AUTOMA_CARE_MA_PROVIDER", "local-template")
-        if name not in ("local-template", "local-llama"):
-            raise ValueError("Only approved local providers are supported")
+        if name not in ("local-template", "local-llama", "cloudflare-workers-ai"):
+            raise ValueError("Unapproved provider")
         def bounded(key, default, low=1, high=1000):
             try:
                 value = int(os.environ.get(key, str(default)))
@@ -77,6 +83,14 @@ class ProviderSettings:
                 raise ValueError("Provider setting outside allowed range")
             return value
         limit = bounded("AUTOMA_CARE_MA_DAILY_LIMIT", 100)
+        cloudflare = None
+        if name == "cloudflare-workers-ai":
+            if os.environ.get("AUTOMA_CARE_CLOUDFLARE_FREE_VERIFIED") != "synthetic-free-v1":
+                raise ValueError("Verified Free account required")
+            cloudflare = CloudflareSelector(
+                os.environ.get("CLOUDFLARE_ACCOUNT_ID", ""),
+                read_token(),
+                "@cf/google/gemma-4-26b-a4b-it", transport=cloudflare_https)
         llama = None
         if name == "local-llama":
             if "AUTOMA_CARE_LLAMA_PORT" not in os.environ:
@@ -93,4 +107,5 @@ class ProviderSettings:
         return cls(limit, LocalTemplateProvider(), bounded("AUTOMA_CARE_MA_TEMPLATE_LIMIT", limit),
                    bounded("AUTOMA_CARE_MA_BRIEF_LIMIT", limit), llama,
                    bounded("AUTOMA_CARE_MA_LLAMA_LIMIT", limit), backup,
-                   bounded("AUTOMA_CARE_MA_LLAMA_BACKUP_LIMIT", limit))
+                   bounded("AUTOMA_CARE_MA_LLAMA_BACKUP_LIMIT", limit), cloudflare,
+                   bounded("AUTOMA_CARE_MA_CLOUDFLARE_LIMIT", 10, 1, 10))
