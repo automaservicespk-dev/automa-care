@@ -12,6 +12,22 @@ from app.profile_vault import ProfileVault
 
 
 class MaRevocationTests(unittest.TestCase):
+    def test_revoking_memory_removes_derived_response(self):
+        with TemporaryDirectory() as temp, patch("app.profile_vault.derive", return_value=b"x" * 32):
+            vault = ProfileVault(Path(temp) / "care.db")
+            vault.register("synthetic_one", "synthetic passphrase")
+            token = vault.login("synthetic_one", "synthetic passphrase")
+            profile = vault.create_profile(token, {"label": "synthetic_one"}, "synthetic-profile-v1")["id"]
+            store = AssistantStore(vault)
+            thread = store.create_thread(token, profile, "synthetic_thread", "visit_prep")["id"]
+            memory = HealthContextStore(store).create(token, profile, {"conditions": ["synthetic_condition"]})
+            store.reply(token, profile, thread, "Synthetic: appointment questions")
+            store.delete_memory(token, profile, memory["id"])
+            messages = store.messages(token, profile, thread)
+            self.assertEqual(messages[0]["text"], "Synthetic: appointment questions")
+            self.assertIn("removed", messages[1]["text"])
+            self.assertNotIn("context_ids", messages[1])
+
     def test_profile_revocation_removes_context_and_records_grants(self):
         with TemporaryDirectory() as temp, patch("app.profile_vault.derive", return_value=b"x" * 32):
             path = Path(temp) / "care.db"

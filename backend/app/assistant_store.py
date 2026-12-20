@@ -234,6 +234,18 @@ class AssistantStore:
             deleted = con.execute("DELETE FROM ma_memories WHERE id=? AND profile_id=?", (item, profile))
             if deleted.rowcount != 1:
                 raise Missing("Memory not found")
+            # Remove derived responses that used the revoked context as well.
+            rows = con.execute("""SELECT m.* FROM ma_messages m JOIN ma_threads t ON t.id=m.thread_id
+                                  WHERE t.profile_id=? AND m.role='assistant'""", (profile,)).fetchall()
+            for message in rows:
+                kind = self._message_kind(message["thread_id"], message["sequence"], message["role"])
+                payload = self._open(session, profile, kind, message)
+                if item not in payload.get("context_ids", []):
+                    continue
+                replacement = {"text": "This response was removed because its saved context was revoked."}
+                nonce, ciphertext = self._seal(session, profile, kind, message["id"], replacement)
+                con.execute("UPDATE ma_messages SET nonce=?, ciphertext=? WHERE id=?",
+                            (nonce, ciphertext, message["id"]))
             self._event(con, session.owner, profile, item, "memory", "revoke", version)
 
     def events(self, token, profile):

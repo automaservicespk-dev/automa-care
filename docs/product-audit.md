@@ -1,5 +1,15 @@
 # Product verification audit
 
+## Memory revocation update
+
+Deleting a saved memory now also removes assistant responses derived from it across the profile's conversations, within the same database transaction. User messages remain available. The regression test checks the resulting message history. This change has local automated coverage only.
+
+## Hosted inference review
+
+Cloudflare Workers AI offers a free daily allocation with errors after exhaustion on the Free plan. Paid plans can incur charges. A founder would need to confirm the account remains on Free, select a permitted model and review service terms and privacy before a synthetic-only trial. [Pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/)
+
+Hugging Face routing offers limited credits and can incur charges with purchased credits. Provider privacy varies. [Pricing](https://huggingface.co/docs/inference-providers/en/pricing) · [Security](https://huggingface.co/docs/inference-providers/security)
+
 This audit concerns the local synthetic development branch. Automated API tests do not establish clinical safety or physical-device readiness.
 
 | Capability | Classification | Evidence and limits |
