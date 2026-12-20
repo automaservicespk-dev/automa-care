@@ -14,6 +14,42 @@ from app.profile_vault import ProfileVault
 
 
 class AssistantTests(unittest.TestCase):
+    def test_mock_cloudflare_full_message_lifecycle(self):
+        import json
+        from app.cloudflare_inference import CloudflareSelector
+        from app.provider_router import Candidate, LocalRouter
+        from app.providers import LocalTemplateProvider
+
+        requests = []
+
+        def transport(path, headers, body):
+            requests.append(body)
+            return 200, json.dumps({"choices": [{"message": {"content": '{"choice":"questions"}'}}]})
+
+        adapter = CloudflareSelector("a" * 32, "synthetic-token", "@cf/qwen/qwen3.8-27b",
+                                     transport=transport)
+        router = LocalRouter([Candidate(adapter, 2), Candidate(LocalTemplateProvider(), 10)])
+        auth = self.account("one")
+        base = self.profile(auth, "one")
+        thread = self.thread(auth, base, "visit_prep")
+        memory = self.request("POST", base + "/ma/memories", auth, {
+            "topic": "visit_prep", "text": "Synthetic: private preference", "synthetic_only": True,
+            "consent": True, "consent_version": "synthetic-memory-v1"})
+        self.assertEqual(memory.status_code, 201)
+        with patch("app.providers.ProviderSettings.router", return_value=router):
+            result = self.request("POST", thread + "/messages", auth, {
+                "text": "Synthetic: appointment interpreter", "synthetic_only": True})
+            self.assertEqual(result.status_code, 201)
+            self.assertIn("references", result.json()["messages"][1])
+            self.assertNotIn("private preference", requests[0])
+            urgent = self.request("POST", thread + "/messages", auth, {
+                "text": "Synthetic: cannot breathe", "synthetic_only": True})
+            self.assertIn("emergency services now", urgent.json()["messages"][1]["text"])
+            self.assertEqual(len(requests), 1)
+            self.assertEqual(self.request("DELETE", base + "/ma/memories/" + memory.json()["id"], auth).status_code, 204)
+            history = self.request("GET", thread + "/messages", auth).json()["messages"]
+            self.assertIn("removed", history[1]["text"])
+
     def setUp(self):
         self.temp = TemporaryDirectory()
         self.path = Path(self.temp.name) / "care.db"

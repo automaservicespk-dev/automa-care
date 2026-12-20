@@ -33,7 +33,8 @@ class LocalRouter:
         names = [c.adapter.name for c in self.candidates]
         if not names or len(names) != len(set(names)):
             raise ValueError("Unique local provider names required")
-        if not set(names) <= {"local-template", "local-brief", "local-llama", "local-llama-backup"}:
+        if not set(names) <= {"local-template", "local-brief", "local-llama", "local-llama-backup",
+                              "cloudflare-workers-ai"}:
             raise ValueError("Unapproved provider")
 
     def respond(self, text, usage, *, context=None):
@@ -43,7 +44,7 @@ class LocalRouter:
             if used * 5 >= candidate.daily_limit * 4:
                 continue
             try:
-                if candidate.adapter.name in ("local-llama", "local-llama-backup"):
+                if candidate.adapter.name in ("local-llama", "local-llama-backup", "cloudflare-workers-ai"):
                     if context is None:
                         continue
                     return candidate.adapter.name, candidate.adapter.respond_with_context(context)
