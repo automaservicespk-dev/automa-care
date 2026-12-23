@@ -25,13 +25,15 @@ class MaReference {
 }
 
 class MaMessage {
-  const MaMessage(this.role, this.text, {this.references = const []});
+  const MaMessage(this.role, this.text, {this.references = const [], this.provider});
   final String role;
   final String text;
+  final String? provider;
   final List<MaReference> references;
   factory MaMessage.fromJson(Map<String, dynamic> json) => MaMessage(
     json['role'] as String,
     json['text'] as String,
+    provider: json['provider'] as String?,
     references: (json['references'] as List<dynamic>? ?? [])
         .map((v) => MaReference.fromJson(v as Map<String, dynamic>))
         .toList(),

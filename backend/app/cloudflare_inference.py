@@ -5,6 +5,7 @@ Only allowlisted flags and identifiers are transmitted.
 """
 import http.client
 import json
+import logging
 import re
 
 from .local_inference import GUIDANCE, TOPIC_CHOICES, allowed_choices
@@ -57,6 +58,9 @@ class CloudflareSelector:
         try:
             status, raw = self.transport(path, {"Authorization": "Bearer " + self.token,
                                                "Content-Type": "application/json"}, json.dumps(payload))
+            if status != 200:
+                logging.getLogger("care.preview").info(json.dumps({
+                    "event": "provider_failure", "provider": self.name, "http_status": status}))
             if status != 200 or len(raw) > 16384:
                 raise ValueError("Invalid response")
             content = json.loads(raw)["choices"][0]["message"]["content"]

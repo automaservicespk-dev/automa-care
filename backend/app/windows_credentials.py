@@ -28,15 +28,15 @@ def api():
     return library
 
 
-def save_token(token):
+def save_token(token, *, target=TARGET, username="Workers AI Read"):
     if not token or len(token) > 1024 or any(c.isspace() for c in token):
         raise ValueError("Invalid token format")
     encoded = token.encode("utf-16-le")
     buffer = ctypes.create_string_buffer(encoded)
     entry = Credential()
     entry.Type = 1
-    entry.TargetName = TARGET
-    entry.UserName = "Workers AI Read"
+    entry.TargetName = target
+    entry.UserName = username
     entry.Persist = 2
     entry.CredentialBlobSize = len(encoded)
     entry.CredentialBlob = ctypes.cast(buffer, ctypes.POINTER(ctypes.c_byte))
@@ -47,10 +47,10 @@ def save_token(token):
         ctypes.memset(buffer, 0, len(buffer))
 
 
-def read_token():
+def read_token(*, target=TARGET):
     library = api()
     entry = ctypes.POINTER(Credential)()
-    if not library.CredReadW(TARGET, 1, 0, ctypes.byref(entry)):
+    if not library.CredReadW(target, 1, 0, ctypes.byref(entry)):
         raise OSError(ctypes.get_last_error(), "Credential Manager read failed")
     try:
         return ctypes.string_at(entry.contents.CredentialBlob,

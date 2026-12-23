@@ -48,3 +48,9 @@ Grounding rejects altered evidence and stores citations only when their summarie
 No physical Android device was attached. Actual notification delivery, cancellation, accessibility and complete device workflows remain unverified. Local model inference remains untested.
 
 The downloaded APK SHA-256 is `a74cdc5767e251fecd4f01722e50b4a311a7c46947b30765807248b8a96914f1`. The artifact ZIP matched GitHub digest `57d306b840967a8e2181515f1b51341fb4ee76758f337622834f4c0f8cf03443`. This verifies the artifact transfer. Physical installation remains pending.
+
+## Local browser preview verification
+
+The Flutter web preview now connects to the loopback FastAPI server. Creating a conversation opens its composer and confirms creation. Responses identify their provider. Windows Credential Manager protects the synthetic preview account password across restarts. The preview serves versioned JavaScript with no-store caching and logs route templates, status, latency and provider counts without request bodies or credentials.
+
+The backend suite passed 85 tests with 3 skipped and the Flutter suite passed 17 tests. The local smoke test verified conversation history, topic-scoped memory, revocation and report access. Cloudflare succeeded on the final synthetic test, with a prior attempt falling back locally. The hosted adapter selects from approved guidance identifiers and does not send free-text health information. Browser interaction was not independently automated in this run. Clinical and physical-device validation remain outstanding.

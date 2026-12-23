@@ -36,7 +36,7 @@ class ReportReview(StrictModel):
         return value
 
 
-def report_router(vault: ProfileVault, engine: TesseractOcr) -> APIRouter:
+def report_router(vault: ProfileVault, engine: TesseractOcr | None = None) -> APIRouter:
     router = APIRouter(prefix="/local/profiles/{profile}/reports", dependencies=[Depends(local_only)],
                        tags=["local synthetic reports"])
     bearer = HTTPBearer(auto_error=False)
@@ -67,6 +67,8 @@ def report_router(vault: ProfileVault, engine: TesseractOcr) -> APIRouter:
         with closing(vault._connect()) as con:
             if not con.execute("SELECT 1 FROM profiles WHERE id=? AND owner=?", (profile, owner)).fetchone():
                 raise HTTPException(404, "Profile not found")
+        if engine is None:
+            raise HTTPException(503, "Local OCR unavailable")
         if (request.headers.get("content-type", "").lower() != "image/png"
                 or request.headers.get("x-synthetic-only") != "true"
                 or request.headers.get("x-consent-version") != "synthetic-ocr-v1"):

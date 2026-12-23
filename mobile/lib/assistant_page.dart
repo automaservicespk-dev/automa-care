@@ -27,6 +27,7 @@ class _AssistantPageState extends State<AssistantPage> {
   bool _expired = false;
   String? _error;
   MaThread? _selected;
+  final _composerKey = GlobalKey();
   List<MaThread> _threads = [];
   List<MaMessage> _messages = [];
   List<MaMemory> _memories = [];
@@ -123,9 +124,32 @@ class _AssistantPageState extends State<AssistantPage> {
   });
 
   Future<void> _create() => _run(() async {
+    final existing = _threads.map((thread) => thread.id).toSet();
     await widget.client.createThread(profile, _title.text, _topic);
-    if (mounted) setState(() => _threadConsent = false);
+    final threads = await widget.client.threads(profile);
+    if (!mounted) return;
+    final created = threads.where((thread) => !existing.contains(thread.id)).firstOrNull;
+    setState(() {
+      _threadConsent = false;
+      _threads = threads;
+      if (created != null) {
+        _selected = created;
+        _messages = [];
+        _context = [];
+        _message.text = 'Synthetic: ';
+        _useReports = false;
+      }
+    });
     await _refresh();
+    if (mounted && created != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Conversation created. You can now send a message.')),
+      );
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final target = _composerKey.currentContext;
+        if (target != null) Scrollable.ensureVisible(target, duration: const Duration(milliseconds: 250));
+      });
+    }
   });
 
   Future<void> _send() => _run(() async {
@@ -270,6 +294,7 @@ class _AssistantPageState extends State<AssistantPage> {
             const SizedBox(height: 16),
             Text(
               _selected!.title,
+              key: _composerKey,
               style: Theme.of(context).textTheme.titleMedium,
             ),
             for (final message in _messages)
@@ -283,6 +308,8 @@ class _AssistantPageState extends State<AssistantPage> {
                         message.role,
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
+                      if (message.provider != null)
+                        Text('Response source: ${message.provider}'),
                       Text(message.text),
                       for (final reference in message.references) ...[
                         const SizedBox(height: 8),

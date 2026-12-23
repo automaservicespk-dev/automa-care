@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'dart:io';
+import 'local_transport.dart';
 
 enum DemoEvent {
   checkIn('check_in', 'Routine check-in'),
@@ -57,36 +57,12 @@ class LoopbackDemoClient implements DemoClient {
     String path, {
     Map<String, dynamic>? body,
   }) async {
-    final client = HttpClient()
-      ..connectionTimeout = const Duration(seconds: 5)
-      ..findProxy = (_) => 'DIRECT';
-    try {
-      final request = await client
-          .openUrl(method, Uri.http('127.0.0.1:8000', path))
-          .timeout(const Duration(seconds: 8));
-      request.followRedirects = false;
-      if (_token != null) {
-        request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_token');
-      }
-      if (body != null) {
-        request.headers.contentType = ContentType.json;
-        request.write(jsonEncode(body));
-      }
-      final response = await request.close().timeout(
-        const Duration(seconds: 8),
-      );
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw const HttpException('Local demo request failed');
-      }
-      if (response.statusCode == 204) return {};
-      final text = await utf8.decoder
-          .bind(response)
-          .join()
-          .timeout(const Duration(seconds: 8));
-      return jsonDecode(text) as Map<String, dynamic>;
-    } finally {
-      client.close(force: true);
+    final response = await localRequest(8000, method, path, token: _token, body: body);
+    if (response.status < 200 || response.status >= 300) {
+      throw StateError('Local demo request failed');
     }
+    if (response.status == 204) return {};
+    return jsonDecode(response.body) as Map<String, dynamic>;
   }
 
   @override

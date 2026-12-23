@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'assistant_client.dart';
@@ -111,6 +112,19 @@ class _ProfilePageState extends State<ProfilePage> {
       setState(() => _signedIn = true);
       final profiles = await widget.client.list();
       if (mounted) setState(() => _profiles = profiles);
+    });
+  }
+
+  Future<void> _previewSignIn() async {
+    final client = widget.client;
+    if (client is! LoopbackProfileClient) return;
+    await _run(() async {
+      await client.previewLogin();
+      final profiles = await client.list();
+      if (mounted) setState(() {
+        _signedIn = true;
+        _profiles = profiles;
+      });
     });
   }
 
@@ -278,6 +292,12 @@ class _ProfilePageState extends State<ProfilePage> {
           'Synthetic development data only. Clinical features are disabled.',
         ),
         const SizedBox(height: 16),
+        if (!_signedIn)
+          if (kIsWeb && const bool.fromEnvironment('CARE_PREVIEW'))
+            FilledButton(
+              onPressed: _busy ? null : _previewSignIn,
+              child: const Text('Open synthetic demonstration account'),
+            ),
         if (!_signedIn)
           Form(
             key: _form,

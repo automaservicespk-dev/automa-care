@@ -1,14 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
+import 'local_transport.dart';
 
 import 'assistant_client.dart';
 import 'circle_client.dart';
 import 'health_context_client.dart';
 import 'health_map_client.dart';
 import 'local_notice_bridge_stub.dart'
-    if (dart.library.ui) 'local_notice_bridge.dart';
+    if (dart.library.io) 'local_notice_bridge.dart';
 import 'notification_client.dart';
 import 'plan_client.dart';
 import 'report_client.dart';
@@ -65,6 +65,12 @@ class LoopbackProfileClient
   final int port;
   String? _token;
 
+  Future<void> previewLogin() async {
+    final response = await localRequest(port, 'POST', '/local/preview/session', preview: true);
+    if (response.status != 200) throw ProfileRequestException(response.status);
+    _token = (jsonDecode(response.body) as Map<String, dynamic>)['token'] as String;
+  }
+
   Future<Map<String, dynamic>> _request(
     String method,
     String path, {
@@ -72,42 +78,13 @@ class LoopbackProfileClient
     Uint8List? png,
     Map<String, String>? query,
   }) async {
-    final client = HttpClient()
-      ..connectionTimeout = const Duration(seconds: 5)
-      ..findProxy = (_) => 'DIRECT';
-    try {
-      final request = await client
-          .openUrl(method, Uri.http('127.0.0.1:$port', path, query))
-          .timeout(const Duration(seconds: 10));
-      request.followRedirects = false;
-      if (_token != null) {
-        request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_token');
-      }
-      if (png != null) {
-        request.headers.contentType = ContentType('image', 'png');
-        request.headers.set('X-Synthetic-Only', 'true');
-        request.headers.set('X-Consent-Version', 'synthetic-ocr-v1');
-        request.add(png);
-      }
-      if (body != null) {
-        request.headers.contentType = ContentType.json;
-        request.write(jsonEncode(body));
-      }
-      final response = await request.close().timeout(
-        const Duration(seconds: 20),
-      );
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw ProfileRequestException(response.statusCode);
-      }
-      if (response.statusCode == 204) return {};
-      final text = await utf8.decoder
-          .bind(response)
-          .join()
-          .timeout(const Duration(seconds: 10));
-      return jsonDecode(text) as Map<String, dynamic>;
-    } finally {
-      client.close(force: true);
+    final response = await localRequest(port, method, path,
+      token: _token, body: body, png: png, query: query);
+    if (response.status < 200 || response.status >= 300) {
+      throw ProfileRequestException(response.status);
     }
+    if (response.status == 204) return {};
+    return jsonDecode(response.body) as Map<String, dynamic>;
   }
 
   @override

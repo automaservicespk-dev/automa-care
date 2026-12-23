@@ -93,13 +93,8 @@ void main() {
     await tester.tap(find.text('Create conversation'));
     await tester.pumpAndSettle();
     expect(client.threadList, hasLength(1));
-    final threadTile = find.widgetWithText(ListTile, 'synthetic_visit');
-    await tester.scrollUntilVisible(
-      threadTile,
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(threadTile);
+    expect(find.text('Conversation created. You can now send a message.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
     final message = find.byWidgetPredicate(
       (w) => w is TextField && w.decoration?.labelText == 'Synthetic message',

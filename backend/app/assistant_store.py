@@ -2,6 +2,7 @@
 from contextlib import closing
 from datetime import datetime, timezone
 import json
+import logging
 import secrets
 from uuid import uuid4
 
@@ -125,6 +126,7 @@ class AssistantStore:
                 "SELECT 1 FROM reports WHERE profile_id=? LIMIT 1", (profile,)).fetchone())
             structured = next((m for m in memories if m.get("kind") == "health_context"), {})
             if emergency:
+                provider = "local-emergency"
                 response = LocalTemplateProvider().respond(text)
             else:
                 day = utc_day()
@@ -147,6 +149,8 @@ class AssistantStore:
                 con.execute("""INSERT INTO ma_provider_usage VALUES (?, ?, ?, 1)
                                ON CONFLICT(profile_id, day, provider) DO UPDATE SET calls=calls+1""",
                             (profile, day, provider))
+                logging.getLogger("care.preview").info(json.dumps({
+                    "event": "ai_usage", "provider": provider, "calls": 1}))
                 response = contextual_response(response, topic, memories)
                 if report_available:
                     response += " You can ask a qualified clinician to explain your reviewed report."
@@ -156,6 +160,8 @@ class AssistantStore:
                 item = str(uuid4())
                 kind = self._message_kind(thread, count + offset, role)
                 payload = {"text": content}
+                if role == "assistant":
+                    payload["provider"] = provider
                 if role == "assistant" and references:
                     payload["references"] = references
                 if role == "assistant" and memories:

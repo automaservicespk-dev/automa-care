@@ -4,6 +4,7 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from .demo import DemoStore, demo_router
 from .assistant_api import assistant_router
 from .circle_api import circle_router
@@ -70,10 +71,15 @@ def create_app(*, enable_demo: bool = False, store: DemoStore | None = None, vau
         api.include_router(public_directory_router())
         api.include_router(facility_router(vault), dependencies=[Depends(require("health_map"))])
         api.include_router(appointment_router(vault), dependencies=[Depends(require("health_map"))])
-        if ocr is not None:
-            api.include_router(report_router(vault, ocr), dependencies=[Depends(require("reports"))])
+        api.include_router(report_router(vault, ocr), dependencies=[Depends(require("reports"))])
     if enable_demo:
         api.include_router(demo_router(store if store is not None else DemoStore()))
+    web_dir = os.environ.get("AUTOMA_CARE_WEB_DIR")
+    if web_dir:
+        directory = Path(web_dir)
+        if not directory.is_absolute() or not (directory / "index.html").is_file():
+            raise ValueError("A built local Care web directory is required")
+        api.mount("/", StaticFiles(directory=directory, html=True), name="care-preview")
     return api
 
 
@@ -92,5 +98,6 @@ def configured_ocr() -> TesseractOcr | None:
     return TesseractOcr(Path(path)) if path else None
 
 
+_vault = configured_vault()
 app = create_app(enable_demo=os.environ.get("AUTOMA_CARE_SYNTHETIC_DEMO") == "1",
-                 vault=configured_vault(), ocr=configured_ocr())
+                 vault=_vault, ocr=configured_ocr() if _vault is not None else None)
